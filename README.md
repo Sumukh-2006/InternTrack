@@ -7,7 +7,7 @@
 
 <br><br>
 
-**[Live demo](https://dbms-mini-project-sand.vercel.app)** &nbsp;·&nbsp; **[Watch the video](docs/assets/interntrack.mp4)** &nbsp;·&nbsp; **[Run it locally](#run-it-locally)** &nbsp;·&nbsp; **[Read the docs](#dig-deeper)**
+**[Live demo](https://dbms-mini-project-sand.vercel.app)** &nbsp;·&nbsp; **[Watch the video](#watch-it-in-under-a-minute)** &nbsp;·&nbsp; **[Run it locally](#run-it-locally)** &nbsp;·&nbsp; **[Read the docs](#dig-deeper)**
 
 <img src="https://img.shields.io/badge/Next.js_14-0a0a0a?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 14">
 <img src="https://img.shields.io/badge/PostgreSQL_16-3b6b8f?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
@@ -16,11 +16,9 @@
 
 </div>
 
-## See it in 48 seconds
+## Watch it in under a minute
 
-<a href="docs/assets/interntrack.mp4"><img src="docs/assets/interntrack.gif" width="100%" alt="Animated preview of InternTrack. Click to watch the full video."></a>
-
-<p align="center"><sub>Click the preview to play the full video, with sound.</sub></p>
+https://github.com/user-attachments/assets/a1177800-beaf-430f-bea6-122f110dbaff
 
 ## What it does
 
