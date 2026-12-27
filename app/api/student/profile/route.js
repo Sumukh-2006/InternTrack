@@ -41,14 +41,22 @@ export async function GET(request) {
     const allSkillsRes = await query('SELECT skill_id, name, category FROM skill ORDER BY category, name');
 
     // 4. Fetch parsed resume from MongoDB
-    const mongoDb = await getMongoDb();
-    const resume = await mongoDb.collection('resumes').findOne({ student_id: student.student_id });
+    let resume = null;
+    let resumeUnavailable = false;
+    try {
+      const mongoDb = await getMongoDb();
+      resume = await mongoDb.collection('resumes').findOne({ student_id: student.student_id });
+    } catch (err) {
+      console.error('Resume unavailable:', err.message);
+      resumeUnavailable = true;
+    }
 
     return NextResponse.json({
       student,
       skills: skRes.rows,
       allSkills: allSkillsRes.rows,
       resume: resume ? resume.parsed : null,
+      resumeUnavailable,
     });
   } catch (err) {
     console.error('Fetch profile error:', err);

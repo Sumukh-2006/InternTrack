@@ -1,6 +1,6 @@
 // app/api/admin/verifications/route.js
 import { NextResponse } from 'next/server';
-const { query } = require('../../../../lib/db');
+const { query, withTransaction } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
 
 export const dynamic = 'force-dynamic';
@@ -35,18 +35,54 @@ export async function GET(request) {
     `;
 
     const res = await query(sql);
-    return NextResponse.json({ pendingCompanies: res.rows });
+    const recruiters = await query(`
+      SELECT r.recruiter_id, r.designation, r.created_at, u.email, c.name AS company_name
+      FROM recruiter r
+      JOIN app_user u ON r.user_id = u.user_id
+      JOIN company c ON r.company_id = c.company_id
+      WHERE NOT r.approved AND u.is_active
+      ORDER BY r.created_at ASC
+    `);
+    return NextResponse.json({ pendingCompanies: res.rows, pendingRecruiters: recruiters.rows });
   } catch (err) {
     console.error('Fetch verifications error:', err);
     return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 
+/** Approves a request to join an existing company, or rejects it and deactivates the account. */
+async function reviewRecruiter(admin, recruiterId, action) {
+  const approve = action === 'approve';
+  const found = await withTransaction(async (client) => {
+    const res = await client.query(
+      `SELECT user_id FROM recruiter WHERE recruiter_id = $1 AND NOT approved FOR UPDATE`,
+      [recruiterId]
+    );
+    if (res.rows.length === 0) return false;
+    if (approve) {
+      await client.query('UPDATE recruiter SET approved = TRUE WHERE recruiter_id = $1', [recruiterId]);
+    } else {
+      await client.query('UPDATE app_user SET is_active = FALSE WHERE user_id = $1', [res.rows[0].user_id]);
+    }
+    await client.query(
+      `INSERT INTO audit_log (action, entity, entity_id, actor_id, details) VALUES ($1, 'recruiter', $2, $3, $4)`,
+      [approve ? 'RECRUITER_APPROVED' : 'RECRUITER_REJECTED', recruiterId, admin.userId, JSON.stringify({ action })]
+    );
+    return true;
+  });
+  if (!found) return NextResponse.json({ error: 'No pending request found for this recruiter' }, { status: 404 });
+  return NextResponse.json({ message: `Recruiter ${approve ? 'approved' : 'rejected'}`, recruiterId });
+}
+
 export async function POST(request) {
   try {
     const user = requireAuth(request, ['admin']);
     const body = await request.json();
-    const { companyId, action } = body; // action: 'approve' or 'reject'
+    const { companyId, recruiterId, action } = body; // action: 'approve' or 'reject'
+
+    if (recruiterId && ['approve', 'reject'].includes(action)) {
+      return await reviewRecruiter(user, Number(recruiterId), action);
+    }
 
     if (!companyId || !action || !['approve', 'reject'].includes(action)) {
       return NextResponse.json({ error: 'Valid companyId and action (approve/reject) are required' }, { status: 400 });

@@ -30,7 +30,7 @@ export async function GET(request) {
       if (res.rows.length > 0) profile = { ...profile, ...res.rows[0] };
     } else if (session.role === 'recruiter') {
       const res = await query(
-        `SELECT r.recruiter_id, r.designation, c.company_id, c.name AS company_name, c.industry, c.verified
+        `SELECT r.recruiter_id, r.designation, r.approved, c.company_id, c.name AS company_name, c.industry, c.verified
          FROM recruiter r
          JOIN company c ON r.company_id = c.company_id
          WHERE r.user_id = $1`,

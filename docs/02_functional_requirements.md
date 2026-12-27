@@ -24,7 +24,7 @@
 
 | Req ID | Title | Description | Database Tier Enforcement |
 |---|---|---|---|
-| **FR-R1** | Company Profile & Recruiter Onboarding | Recruiters register under corporate entities. Admin verification is required before postings go public. | `company`, `recruiter` tables; `company.verified` boolean flag. |
+| **FR-R1** | Company Profile & Recruiter Onboarding | Recruiters register under corporate entities. Admin verification is required before postings go public, and joining an existing company needs admin approval. | `company`, `recruiter` tables; `company.verified` and `recruiter.approved` flags. |
 | **FR-R2** | Internship Posting Creation | Recruiters publish postings with title, description, openings, stipend, CGPA cutoff, and eligible departments. Auto-generates 384-d vector embedding. | `internship_posting`, `posting_skill`, `posting_eligible_dept`; `internship_posting.embedding vector(384)`. |
 | **FR-R3** | Applicant Funnel & Bulk Stage Transition | Recruiters review applicants, filter by match score, and transition candidate stages in bulk or individually according to the valid state machine. | Enforced in `sp_advance_stage` with strict transition validation and trigger `trg_app_stage_audit`. |
 | **FR-R4** | Similar Candidate Vector Retrieval | Recruiters finding an exemplary candidate can click "Find Similar Candidates" to retrieve matching profiles using candidate vector distance. | Cosine distance query: `SELECT * FROM student WHERE student_id != $1 ORDER BY profile_embedding <=> $target_emb LIMIT 5;`. |
@@ -38,9 +38,9 @@
 | Req ID | Title | Description | Database Tier Enforcement |
 |---|---|---|---|
 | **FR-A1** | Corporate Vetting Queue | Placement officers review and verify newly registered companies before they can accept applications. | `company.verified` toggle; audited via `audit_log`. |
-| **FR-A2** | Placement Policy Management | Administrators configure institutional placement rules: `max_active_applications`, `offer_acceptance_freeze_policy`, `min_cgpa_override`. | `placement_policy` table; dynamic JSON / key-value parameter store. |
+| **FR-A2** | Placement Policy Management | Administrators configure institutional placement rules: `max_active_applications`, `offer_expiry_days`, `min_cgpa_default`. The one-offer rule is fixed by a unique index. | `policy_config` key-value table, validated in `lib/policies.js`. |
 | **FR-A3** | Department Placement Analytics | Placement officers inspect department-wise metrics: total eligible students, placed students, average and maximum stipends. | Database view `v_department_placement`. |
-| **FR-A4** | Market Skill Demand vs Supply Matrix | Placement cell evaluates curriculum alignment by analyzing high-demand industry skills vs student skill supply. | Materialized view `mv_skill_demand` with scheduled refresh function `sp_refresh_skill_demand_mv()`. |
+| **FR-A4** | Market Skill Demand vs Supply Matrix | Placement cell evaluates curriculum alignment by analyzing high-demand industry skills vs student skill supply. | Materialized view `mv_skill_demand` (open postings only) with on-demand refresh function `sp_refresh_skill_demand_mv()`. |
 | **FR-A5** | Tamper-Proof Audit Log Inspector | Administrators inspect system actions (stage transitions, offer acceptances, policy overrides). Updating or deleting audit records is strictly prevented. | Trigger `trg_history_immutable` on `audit_log` and `application_stage_history`. |
 | **FR-A6** | Accreditations Compliance Data Export | One-click export of placement registry, applications funnel, and company stats in standard CSV format for NAAC/NBA reviews. | Next.js API route `/api/admin/reports/export` with direct SQL streaming. |
 
@@ -51,7 +51,7 @@
 | Req ID | Title | Specification | Implementation Strategy |
 |---|---|---|---|
 | **FR-X1** | Polyglot Data Integrity | Consistent dual-database state across PostgreSQL relational transactions and MongoDB document writes. | Application-tier transaction boundaries; fallback rollbacks; relational IDs referenced in MongoDB schemas. |
-| **FR-X2** | Role-Based Access Control (RBAC) | Strict boundary separation between `student`, `recruiter`, and `admin` roles. | JWT claims verified in HTTP-only cookies and Next.js middleware / API route gates. |
+| **FR-X2** | Role-Based Access Control (RBAC) | Strict boundary separation between `student`, `recruiter`, and `admin` roles. | JWT claims verified in HTTP-only cookies and a role check in every protected API route. |
 | **FR-X3** | Concurrency & Race-Condition Safety | High-contention operations (simultaneous application submissions, last-opening acceptance) must never corrupt data. | PostgreSQL `SELECT ... FOR UPDATE` row locks; transaction isolation level `READ COMMITTED` / `SERIALIZABLE`. |
 | **FR-X4** | Automatic Storage Housekeeping | Ephemeral notifications and session activity logs must automatically clean up to prevent database bloat. | MongoDB TTL Indexes (`expireAfterSeconds: 2592000` = 30 days) on `notifications.created_at`. |
 | **FR-X5** | Sub-100ms Query Latency | Analytical views, recommendation vector searches, and applicant filters must execute in under 100ms. | PostgreSQL B-tree, GIN full-text, GIN trigram, and pgvector HNSW indexing (`m=16, ef_construction=64`). |

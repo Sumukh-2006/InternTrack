@@ -10,6 +10,8 @@ import {
   IconShieldCheck,
 } from '@tabler/icons-react';
 
+const isReadyForOffer = (c) => ['Shortlisted', 'Interview'].includes(c.current_stage);
+
 export default function RecruiterOffersPage() {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +39,8 @@ export default function RecruiterOffersPage() {
       }
 
       setCandidates(allCandidates.filter((c) => ['Shortlisted', 'Interview', 'Offered'].includes(c.current_stage)));
-      if (allCandidates.length > 0) setSelectedAppId(allCandidates[0].application_id.toString());
+      const firstReady = allCandidates.find(isReadyForOffer);
+      setSelectedAppId(firstReady ? firstReady.application_id.toString() : '');
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -47,6 +50,10 @@ export default function RecruiterOffersPage() {
 
   useEffect(() => {
     fetchData();
+    fetch('/api/recruiter/form-options')
+      .then((res) => res.json())
+      .then((data) => data.defaults && setExpiryDays(String(data.defaults.offerExpiryDays)))
+      .catch((err) => console.error(err));
   }, []);
 
   const handleIssueOffer = async (e) => {
@@ -162,7 +169,7 @@ export default function RecruiterOffersPage() {
                 value={selectedAppId}
                 onChange={(e) => setSelectedAppId(e.target.value)}
               >
-                {candidates.map((c) => (
+                {candidates.filter(isReadyForOffer).map((c) => (
                   <option key={c.application_id} value={c.application_id}>
                     {c.full_name} ({c.usn}) — {c.posting_title} [{c.current_stage}]
                   </option>
@@ -200,7 +207,7 @@ export default function RecruiterOffersPage() {
               <input
                 type="number"
                 min="1"
-                max="30"
+                max="90"
                 className="form-input"
                 style={{ width: '100%' }}
                 value={expiryDays}
@@ -211,7 +218,7 @@ export default function RecruiterOffersPage() {
 
             <button
               type="submit"
-              disabled={submitting || candidates.length === 0}
+              disabled={submitting || !selectedAppId}
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '8px' }}
             >

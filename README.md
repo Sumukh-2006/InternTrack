@@ -123,6 +123,8 @@ npm run dev              # http://localhost:3000
 npm test
 ```
 
+`npm run db:migrate` and `npm run db:seed` erase data, so both refuse to run on a remote database. To update a live one, use `node scripts/migrate.js --only=007_integrity_fixes.sql`, `npm run db:reembed` and `npm run db:seed:mongo`, which keep what is there.
+
 The suite covers database constraints, triggers, two students racing for one seat, vector search, MongoDB pipelines, login, and checks that one company can't touch another's data. It needs the databases running and seeded. See [`tests/`](tests) and the [recorded results](docs/12_testing_results.md).
 
 </details>
@@ -133,7 +135,7 @@ The suite covers database constraints, triggers, two students racing for one sea
 <br>
 
 ```text
-app/       pages and 30 API routes (student, recruiter, admin)
+app/       pages and 32 API routes (student, recruiter, admin)
 lib/       database clients, login, embeddings, MongoDB pipelines
 db/        SQL schema and migrations
 scripts/   migrate, seed, trigger demos

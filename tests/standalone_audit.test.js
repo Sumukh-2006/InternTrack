@@ -383,6 +383,19 @@ test('7.3 Embeddings: Special characters are handled gracefully', () => {
   assert.ok(Math.abs(Math.sqrt(sumSq) - 1.0) < 0.001, 'Must still be L2-normalized');
 });
 
+test('7.5 Embeddings: Short common words do not match skill keywords', () => {
+  assert.deepEqual(generateEmbedding('a backend in the cloud'), generateEmbedding('backend cloud'));
+  const sim = cosineSimilarity(generateEmbedding('i'), generateEmbedding('kubernetes backend java'));
+  assert.ok(sim < 0.15, `A single letter must not resemble a skill list, got ${sim}`);
+});
+
+test('7.6 Skills: Resume scan matches whole terms only', () => {
+  const { findSkills } = require('../lib/skills');
+  const names = ['Java', 'JavaScript', 'Go', 'C++', 'Node.js', 'CI/CD'];
+  assert.deepEqual(findSkills('JavaScript at Google', names), ['JavaScript']);
+  assert.deepEqual(findSkills('Go, C++ and Node.js. Some ci/cd', names), ['Go', 'C++', 'Node.js', 'CI/CD']);
+});
+
 test('7.4 Embeddings: Very long text input works without error', () => {
   const longText = 'kubernetes docker cloud microservices '.repeat(100);
   const vec = generateEmbedding(longText);
@@ -459,7 +472,7 @@ test('9.4 Code Structure: package.json has all required scripts', () => {
   }
 });
 
-test('9.5 Code Structure: All 30 API route files exist', () => {
+test('9.5 Code Structure: All 32 API route files exist', () => {
   const routes = [
     'app/api/admin/analytics/department/route.js',
     'app/api/admin/analytics/skill-demand/route.js',
@@ -491,6 +504,8 @@ test('9.5 Code Structure: All 30 API route files exist', () => {
     'app/api/student/profile/route.js',
     'app/api/student/recommendations/route.js',
     'app/api/student/resume/route.js',
+    'app/api/student/withdraw/route.js',
+    'app/api/recruiter/form-options/route.js',
   ];
   for (const r of routes) {
     const fp = path.join(projectRoot, r);

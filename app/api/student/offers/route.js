@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
+const { expireStaleOffers } = require('../../../../lib/offers');
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,8 @@ export async function GET(request) {
     const user = requireAuth(request, ['student']);
     const stRes = await query('SELECT student_id FROM student WHERE user_id = $1', [user.userId]);
     const studentId = stRes.rows[0].student_id;
+
+    await expireStaleOffers();
 
     const sql = `
       SELECT 
@@ -81,16 +84,7 @@ export async function POST(request) {
         );
       }
 
-      await query(
-        `UPDATE offer SET status = 'declined', responded_at = CURRENT_TIMESTAMP WHERE offer_id = $1`,
-        [offerId]
-      );
-      // Move application to Rejected/Withdrawn
-      await query(
-        `UPDATE application SET current_stage = 'Rejected', updated_at = CURRENT_TIMESTAMP
-         WHERE application_id = (SELECT application_id FROM offer WHERE offer_id = $1)`,
-        [offerId]
-      );
+      await query('CALL sp_decline_offer($1, $2);', [offerId, studentId]);
 
       return NextResponse.json({
         message: 'Offer declined.',
@@ -100,6 +94,6 @@ export async function POST(request) {
     }
   } catch (err) {
     console.error('Offer response error:', err);
-    return NextResponse.json({ error: err.message || 'Failed to process offer response' }, { status: 400 });
+    return NextResponse.json({ error: err.message || 'Failed to process offer response' }, { status: err.status || 400 });
   }
 }

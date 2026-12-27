@@ -562,8 +562,8 @@ Contains all DDL, DML, indexing, and procedural SQL files:
 |---|---|
 | **`scripts/show_table.js`** | **SHOW CREATE TABLE Tool (Deliverable 6):** Connects to PostgreSQL and extracts both the detailed formatted `psql \d+` table specification and the exact reconstructed SQL `CREATE TABLE` DDL with constraints, sequences, triggers, and foreign keys for any given table argument. |
 | **`scripts/demo_triggers.js`** | **Trigger Demonstration Tool (Deliverable 9):** Runs automated live before-and-after tests proving that `trg_stage_history_immutable`, `trg_block_late_apply`, `trg_interview_clash`, and `trg_app_stage_audit` correctly execute and raise exceptions. |
-| **`scripts/master_test.js`** | **Master System Test Orchestrator:** Runs the entire 103-assertion test suite in 4 sequential phases: Phase 1 (Standalone audit), Phase 2 (DB connectivity), Phase 3 (Core database tests), and Phase 4 (Live HTTP route tests). |
-| **`scripts/migrate.js`** | Connects to PostgreSQL via `DATABASE_URL` and executes migration files `001` through `005` in transaction blocks. |
+| **`scripts/master_test.js`** | **Master System Test Orchestrator:** Runs the entire 114-test suite in 4 sequential phases: Phase 1 (Standalone audit), Phase 2 (DB connectivity), Phase 3 (Core database tests), and Phase 4 (Live HTTP route tests). |
+| **`scripts/migrate.js`** | Connects to PostgreSQL via `DATABASE_URL` and executes migration files `001` to `005` and `007`. Refuses to drop tables on a remote database. |
 | **`scripts/seed.js`** | Wipes and resets the database with initial placement fixtures and initializes MongoDB collections and indexes. |
 
 ---
@@ -875,7 +875,7 @@ npm run db:demo-triggers
 
 ### Deliverable 10: Error-Free Next.js UI Execution
 - **Production Build:** `npm run build` succeeds cleanly across all 56 routes with zero compilation errors.
-- **Master Test Suite:** `npm run test:master` passes **103 / 103 assertions**.
+- **Master Test Suite:** `npm run test:master` passes **114 / 114 tests**.
 - **Live Stress Test:** `node tests/live_stress_test.js` passes all 24 UI pages and 12 API endpoints with HTTP 200, executes full CRUD lifecycle, and verifies 20 parallel transactions with zero race conditions in 36ms.
 
 ---
@@ -971,7 +971,7 @@ Here is the exact item-by-item verification against the university grading sheet
 | **8. UI CRUD Verification** | End-to-end Create, Read, Update, Delete/Withdraw workflows verified | 24 UI pages, 12 REST API endpoints, full lifecycle from posting creation to offer acceptance. | Section 5 & Section 8 (Deliverable 8) |
 | **9. Advanced Queries & Triggers** | Stored procedures, functions, triggers demonstrated before and after | 4 live trigger demonstrations with exceptions and proofs; exact Next.js line number citations. | `npm run db:demo-triggers` <br> Section 8 (Deliverable 9) |
 | **10. Concurrency & High Load** | Multi-user race condition prevention under concurrent traffic | 20 parallel transactions stress tested in 36ms using `SELECT ... FOR UPDATE` with zero race conditions. | `node tests/live_stress_test.js` |
-| **11. Next.js Interface** | Clean production build, no runtime 500 errors, responsive UI | All 56 Next.js routes compiled cleanly; 103 / 103 test assertions passing. | `npm run build` <br> `npm run test:master` |
+| **11. Next.js Interface** | Clean production build, no runtime 500 errors, responsive UI | All Next.js routes compiled cleanly; 114 / 114 tests passing. | `npm run build` <br> `npm run test:master` |
 
 ---
 
@@ -987,7 +987,7 @@ To guarantee the maximum score (Level 3 Distinction), follow this **3-minute ope
 >  
 > *Under high concurrency—such as dozens of students competing for the last available opening in the final seconds—our system uses **pessimistic row-level locking (`SELECT ... FOR UPDATE`)** inside stored procedure `sp_accept_offer`. This eliminates lost updates and guarantees that exactly one candidate is placed while all other active applications are automatically cascade-withdrawn per university policy.*  
 >  
-> *Our complete Next.js interface is running live on port 3000, supported by a master test suite of 103 automated assertions with a 100% pass rate. We are prepared to demonstrate our DDL, DML, triggers before-and-after, concurrency stress tests, or any SQL query you wish to inspect."*
+> *Our complete Next.js interface is running live on port 3000, supported by a master test suite of 114 automated tests with a 100% pass rate. We are prepared to demonstrate our DDL, DML, triggers before-and-after, concurrency stress tests, or any SQL query you wish to inspect."*
 
 ---
 
@@ -996,7 +996,7 @@ To guarantee the maximum score (Level 3 Distinction), follow this **3-minute ope
 Keep these commands handy during the viva:
 
 ```bash
-# 1. Master system test (runs all 103 assertions across standalone, DB, and HTTP suites)
+# 1. Master system test (runs all 114 tests across standalone, DB, and HTTP suites)
 npm run test:master
 
 # 2. Live UI routes, API endpoints, CRUD lifecycle & concurrency stress test

@@ -131,7 +131,7 @@ export default function AdminPoliciesPage() {
                       {p.key}
                     </span>
                     <span className="mono-badge" style={{ background: 'rgba(59, 107, 143, 0.08)', color: 'var(--slate-blue)' }}>
-                      Active Rule
+                      {p.key === 'one_offer_rule' ? 'Locked by database' : 'Active Rule'}
                     </span>
                   </div>
 
@@ -175,6 +175,7 @@ export default function AdminPoliciesPage() {
                   <input
                     type="text"
                     className="form-input"
+                    disabled={p.key === 'one_offer_rule'}
                     value={editValues[p.key] !== undefined ? editValues[p.key] : p.value}
                     onChange={(e) => setEditValues({ ...editValues, [p.key]: e.target.value })}
                     style={{ flex: 1, fontFamily: 'var(--font-mono)', fontWeight: 600 }}
@@ -183,7 +184,7 @@ export default function AdminPoliciesPage() {
                   <button
                     type="button"
                     onClick={() => handleUpdate(p.key)}
-                    disabled={savingKey === p.key}
+                    disabled={savingKey === p.key || p.key === 'one_offer_rule'}
                     className="btn btn-primary btn-sm"
                     style={{
                       display: 'inline-flex',

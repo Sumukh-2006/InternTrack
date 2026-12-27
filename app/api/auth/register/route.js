@@ -3,7 +3,6 @@ import { NextResponse } from 'next/server';
 const { withTransaction, query } = require('../../../../lib/db');
 const { hashPassword, createToken, COOKIE_NAME } = require('../../../../lib/auth');
 const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
-const { getMongoDb } = require('../../../../lib/mongo');
 
 export const dynamic = 'force-dynamic';
 
@@ -71,17 +70,6 @@ export async function POST(request) {
           usn: stRes.rows[0].usn,
           fullName: stRes.rows[0].full_name,
         };
-
-        // Initialize MongoDB resume placeholder
-        const mongoDb = await getMongoDb();
-        await mongoDb.collection('resumes').insertOne({
-          student_id: stRes.rows[0].student_id,
-          uploaded_at: new Date(),
-          raw_text: `${fullName} - ${usn}`,
-          parsed: { education: [], projects: [], experience: [], certifications: [] },
-          extracted_skills: []
-        });
-
       } else if (role === 'recruiter') {
         const { companyName, industry, website, designation } = details;
         if (!companyName || !designation) {
@@ -90,9 +78,12 @@ export async function POST(request) {
 
         // Check if company exists or create unverified
         let companyId;
+        // Joining a company someone else registered needs placement cell approval
+        let approved = true;
         const compRes = await client.query(`SELECT company_id FROM company WHERE LOWER(name) = $1`, [companyName.toLowerCase().trim()]);
         if (compRes.rows.length > 0) {
           companyId = compRes.rows[0].company_id;
+          approved = false;
         } else {
           const newComp = await client.query(
             `INSERT INTO company (name, industry, website, verified) VALUES ($1, $2, $3, FALSE) RETURNING company_id`,
@@ -102,8 +93,8 @@ export async function POST(request) {
         }
 
         const recRes = await client.query(
-          `INSERT INTO recruiter (user_id, company_id, designation) VALUES ($1, $2, $3) RETURNING recruiter_id`,
-          [user.user_id, companyId, designation.trim()]
+          `INSERT INTO recruiter (user_id, company_id, designation, approved) VALUES ($1, $2, $3, $4) RETURNING recruiter_id`,
+          [user.user_id, companyId, designation.trim(), approved]
         );
 
         createdUser = {
@@ -113,6 +104,7 @@ export async function POST(request) {
           recruiterId: recRes.rows[0].recruiter_id,
           companyId,
           companyName,
+          approved,
         };
       }
     });

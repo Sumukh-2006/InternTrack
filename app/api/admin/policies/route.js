@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
+const { validatePolicy } = require('../../../../lib/policies');
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,12 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Policy key and value are required' }, { status: 400 });
     }
 
+    const invalid = validatePolicy(key, value);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+
     await query(
       `UPDATE policy_config SET value = $1, updated_at = CURRENT_TIMESTAMP WHERE key = $2`,
-      [value.toString(), key]
+      [String(value).trim(), key]
     );
 
     await query(`

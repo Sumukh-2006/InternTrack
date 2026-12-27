@@ -36,7 +36,9 @@ export default function RecruiterApplicantsPage() {
       .then((data) => {
         setPostings(data.postings || []);
         if (data.postings?.length > 0) {
-          setSelectedPostingId(data.postings[0].posting_id.toString());
+          const requested = new URLSearchParams(window.location.search).get('postingId');
+          const match = data.postings.find((p) => p.posting_id.toString() === requested);
+          setSelectedPostingId((match || data.postings[0]).posting_id.toString());
         } else {
           setLoading(false);
         }
@@ -269,7 +271,6 @@ export default function RecruiterApplicantsPage() {
               >
                 <option value="Shortlisted">Advance to Shortlisted</option>
                 <option value="Interview">Advance to Interview</option>
-                <option value="Offered">Advance to Offered</option>
                 <option value="Rejected">Mark as Rejected</option>
               </select>
 

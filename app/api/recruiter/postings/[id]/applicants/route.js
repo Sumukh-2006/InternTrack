@@ -2,6 +2,8 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../../../lib/db');
 const { requireAuth } = require('../../../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../../../lib/recruiter');
+const { expireStaleOffers } = require('../../../../../../lib/offers');
 
 export const dynamic = 'force-dynamic';
 
@@ -29,14 +31,16 @@ export async function GET(request, { params }) {
 
     // Authorization: Recruiters may only view applicants for their own company
     if (user.role === 'recruiter') {
-      const recRes = await query('SELECT company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      if (recRes.rows.length === 0 || recRes.rows[0].company_id !== posting.company_id) {
+      const recruiter = await getApprovedRecruiter(user);
+      if (recruiter.company_id !== posting.company_id) {
         return NextResponse.json(
           { error: 'Forbidden: You do not have permission to access applicants belonging to another company.' },
           { status: 403 }
         );
       }
     }
+
+    await expireStaleOffers();
 
     let conditions = ['a.posting_id = $1'];
     let queryParams = [postingId];

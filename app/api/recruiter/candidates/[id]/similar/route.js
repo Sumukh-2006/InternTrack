@@ -2,12 +2,14 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../../../lib/db');
 const { requireAuth } = require('../../../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../../../lib/recruiter');
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request, { params }) {
   try {
-    requireAuth(request, ['recruiter', 'admin']);
+    const user = requireAuth(request, ['recruiter', 'admin']);
+    if (user.role === 'recruiter') await getApprovedRecruiter(user);
     const studentId = parseInt(params.id);
 
     // Fetch target candidate info

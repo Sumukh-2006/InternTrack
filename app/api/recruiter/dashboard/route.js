@@ -2,6 +2,8 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../lib/recruiter');
+const { expireStaleOffers } = require('../../../../lib/offers');
 
 export const dynamic = 'force-dynamic';
 
@@ -9,19 +11,8 @@ export async function GET(request) {
   try {
     const user = requireAuth(request, ['recruiter']);
 
-    const recRes = await query(
-      `SELECT r.recruiter_id, r.company_id, c.name AS company_name, c.verified
-       FROM recruiter r
-       JOIN company c ON r.company_id = c.company_id
-       WHERE r.user_id = $1`,
-      [user.userId]
-    );
-
-    if (recRes.rows.length === 0) {
-      return NextResponse.json({ error: 'Recruiter record not found' }, { status: 404 });
-    }
-
-    const recruiter = recRes.rows[0];
+    const recruiter = await getApprovedRecruiter(user);
+    await expireStaleOffers();
 
     // Postings counts
     const postRes = await query(

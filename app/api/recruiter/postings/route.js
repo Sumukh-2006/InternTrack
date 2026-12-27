@@ -2,6 +2,8 @@
 import { NextResponse } from 'next/server';
 const { query, withTransaction } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../lib/recruiter');
+const { getPolicyDefaults } = require('../../../../lib/policies');
 const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
 const { getMongoDb } = require('../../../../lib/mongo');
 
@@ -13,8 +15,7 @@ export async function GET(request) {
     let companyId;
 
     if (user.role === 'recruiter') {
-      const recRes = await query('SELECT company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      companyId = recRes.rows[0].company_id;
+      companyId = (await getApprovedRecruiter(user)).company_id;
     } else {
       const { searchParams } = new URL(request.url);
       companyId = searchParams.get('companyId');
@@ -87,19 +88,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Title, description, openings, deadline, and start date are mandatory' }, { status: 400 });
     }
 
-    const recRes = await query(
-      `SELECT r.recruiter_id, r.company_id, c.verified, c.name AS company_name
-       FROM recruiter r
-       JOIN company c ON r.company_id = c.company_id
-       WHERE r.user_id = $1`,
-      [user.userId]
-    );
-
-    if (recRes.rows.length === 0) {
-      return NextResponse.json({ error: 'Recruiter profile not found' }, { status: 404 });
-    }
-
-    const { recruiter_id: recruiterId, company_id: companyId, verified, company_name } = recRes.rows[0];
+    const { recruiter_id: recruiterId, company_id: companyId, verified, company_name } = await getApprovedRecruiter(user);
 
     if (!verified) {
       return NextResponse.json(
@@ -112,6 +101,10 @@ export async function POST(request) {
     const skillText = Array.isArray(skills) ? skills.map(s => s.name || s).join(' ') : '';
     const fullText = `${title} ${description} ${location || ''} ${skillText}`;
     const embedding = generateEmbedding(fullText);
+
+    const cgpaCutoff = minCgpa === undefined || minCgpa === ''
+      ? (await getPolicyDefaults()).minCgpa
+      : parseFloat(minCgpa) || 0;
 
     let newPostingId;
 
@@ -137,7 +130,7 @@ export async function POST(request) {
         new Date(deadline),
         new Date(startDate),
         parseInt(durationWeeks) || 12,
-        parseFloat(minCgpa) || 0,
+        cgpaCutoff,
         vectorToSql(embedding)
       ]);
 
@@ -166,7 +159,13 @@ export async function POST(request) {
         }
       }
 
-      // 4. Save semi-structured JD in MongoDB collection `posting_documents`
+      // 4. Audit log
+      await client.query(`
+        INSERT INTO audit_log (action, entity, entity_id, actor_id, details)
+        VALUES ('POSTING_CREATED', 'internship_posting', $1, $2, $3)
+      `, [newPostingId, user.userId, JSON.stringify({ title, companyId, openings })]);
+
+      // 5. Save the JD in MongoDB last: if this fails, the PostgreSQL rows roll back too
       const mongoDb = await getMongoDb();
       await mongoDb.collection('posting_documents').insertOne({
         posting_id: newPostingId,
@@ -175,12 +174,6 @@ export async function POST(request) {
         perks: Array.isArray(perks) ? perks : ['Certificate of Internship', 'Pre-Placement Offer Consideration'],
         created_at: new Date()
       });
-
-      // 5. Audit log
-      await client.query(`
-        INSERT INTO audit_log (action, entity, entity_id, actor_id, details)
-        VALUES ('POSTING_CREATED', 'internship_posting', $1, $2, $3)
-      `, [newPostingId, user.userId, JSON.stringify({ title, companyId, openings })]);
     });
 
     return NextResponse.json({
@@ -189,6 +182,6 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (err) {
     console.error('Create posting error:', err);
-    return NextResponse.json({ error: err.message }, { status: 400 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 400 });
   }
 }
