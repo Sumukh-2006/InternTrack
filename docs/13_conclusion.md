@@ -17,9 +17,9 @@
 | **NoSQL Integration (MongoDB)** | Semi-structured document storage, dynamic schema evolution, TTL indexes. | 6 collections: `resumes`, `posting_documents`, `interview_feedback`, `experience_reviews`, `notifications` (with 30-day TTL), and `activity_logs`. | **100% Satisfied** |
 | **Complex Aggregations** | Multi-stage aggregation pipelines for telemetry and business intelligence. | 5 aggregation pipelines in `lib/aggregations.js` utilizing `$group`, `$unwind`, `$project`, `$objectToArray`, `$hour`, `$round`. Verified in Test Suite 6.1–6.3. | **100% Satisfied** |
 | **High-Dimensional Vector Search** | Native vector embeddings, HNSW cosine index, hybrid semantic scoring. | pgvector extension with 384-dimensional dense vectors, HNSW index (`m=16, ef_construction=64`), cosine distance (`<=>`), hybrid ranking formula. | **100% Satisfied** |
-| **Fullstack Web Application** | Functional role-based UI (Student, Recruiter, Admin) with state management. | Next.js App Router with 29 client screens, 26 dynamic API routes, dark glassmorphism design, and 1-click evaluator demo role switchers. | **100% Satisfied** |
-| **Security & Authentication** | RBAC, password security, HTTP-only cookie sessions. | Bcrypt hashing, JWT token verification, RBAC guards in middleware and route handlers. Verified in Test Suite 7.1–7.2. | **100% Satisfied** |
-| **Automated Testing Suite** | End-to-end automated testing validating all database and application invariants. | `tests/interntrack.test.js`: 16 comprehensive tests executed with 100% pass rate (`npm test`). | **100% Satisfied** |
+| **Fullstack Web Application** | Functional role-based UI (Student, Recruiter, Admin) with state management. | Next.js App Router with 20 pages, 32 API routes, a light editorial design, and 1-click evaluator demo role switchers. | **100% Satisfied** |
+| **Security & Authentication** | RBAC, password security, HTTP-only cookie sessions. | Bcrypt hashing, JWT token verification, role checks in every protected route handler. Verified in Test Suite 7.1–7.2. | **100% Satisfied** |
+| **Automated Testing Suite** | End-to-end automated testing validating all database and application invariants. | 114 tests across four suites, all passing (`npm test`). | **100% Satisfied** |
 | **Academic Documentation** | Formal report with objectives, ER diagrams, data dictionary, queries, viva guide. | Comprehensive documentation in `docs/` including `COMPLETE_EXECUTION_GUIDE.md` and `VIVA_EVALUATION_GUIDE.md`. | **100% Satisfied** |
 
 ---
@@ -27,11 +27,11 @@
 ## 2. Technical Limitations & Trade-Offs
 
 1. **Dual-Database Distributed Transactions:**
-   - PostgreSQL and MongoDB run as separate database engines without a Two-Phase Commit (2PC) coordinator. To maintain operational simplicity and low latency, business-critical ACID operations (offers, applications, student statuses) are isolated strictly to PostgreSQL, while MongoDB stores auxiliary semi-structured documents. If a MongoDB write fails, the application rolls back the request to maintain relational integrity.
+   - PostgreSQL and MongoDB run as separate database engines without a Two-Phase Commit (2PC) coordinator. To maintain operational simplicity and low latency, business-critical ACID operations (offers, applications, student statuses) are isolated strictly to PostgreSQL, while MongoDB stores auxiliary semi-structured documents. If a job description cannot be saved to MongoDB, the posting is rolled back. A failed notification is logged and does not undo an interview or offer.
 2. **Local Vector Embedding Latency:**
    - For offline evaluation without requiring external OpenAI/HuggingFace API keys or internet access, InternTrack utilizes a deterministic keyword-hash vector generator projecting strings into dense 384-dimensional embeddings matching the `all-MiniLM-L6-v2` dimensionality. In a cloud production environment, this can be swapped with a live sentence-transformers microservice.
 3. **Database Notification Overhead:**
-   - While notifications are pushed immediately and auto-purged by MongoDB's TTL index, real-time push to the browser relies on client polling rather than WebSockets.
+   - While notifications are pushed immediately and auto-purged by MongoDB's TTL index, real-time push to the browser happens when a page loads, not through polling or WebSockets.
 
 ---
 

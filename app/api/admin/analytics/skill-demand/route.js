@@ -27,7 +27,14 @@ export async function GET(request) {
     `);
 
     // 2. Skill supply from MongoDB resumes collection aggregation pipeline
-    const resumeSkills = await getResumeSkillsFrequency();
+    let resumeSkills = [];
+    let supplyUnavailable = false;
+    try {
+      resumeSkills = await getResumeSkillsFrequency();
+    } catch (err) {
+      console.error('Skill supply unavailable:', err.message);
+      supplyUnavailable = true;
+    }
     const supplyMap = {};
     resumeSkills.forEach(r => {
       supplyMap[r.skill.toLowerCase()] = r.frequency;
@@ -47,6 +54,7 @@ export async function GET(request) {
     return NextResponse.json({
       skillDemandVsSupply: comparison,
       mongoSupplySummary: resumeSkills,
+      supplyUnavailable,
     });
   } catch (err) {
     console.error('Skill demand analytics error:', err);

@@ -2,51 +2,25 @@
 
 **Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
 **Institution:** PES University, Department of Computer Science and Engineering  
-**Test Harness:** Node.js Native Test Runner (`node --test tests/interntrack.test.js`)  
-**Status:** **16 / 16 PASSED (100% Passing Rate)**  
+**Test Harness:** Node.js Native Test Runner (`npm test`)  
+**Status:** **114 / 114 PASSED** (27 December 2026)  
 
 ---
 
 ## 1. Test Execution Summary
 
-```
-> interntrack@1.0.0 test
-> node --test tests/*.test.js
-
-◇ injected env (8) from .env
-✔ 1.1 Schema Constraint: Block invalid student CGPA > 10.00 (19.436334ms)
-✔ 1.2 Schema Constraint: Block duplicate application for same student and posting (8.173834ms)
-✔ 1.3 Schema Constraint: Block posting filled count exceeding openings (6.799042ms)
-✔ 1.4 Schema Constraint: Block invalid email format in app_user (4.859458ms)
-✔ 2.1 Trigger trg_history_immutable: Strictly block UPDATE on application_stage_history (7.685041ms)
-✔ 2.2 Trigger trg_history_immutable: Strictly block DELETE on audit_log (6.77ms)
-✔ 2.3 Trigger trg_block_late_apply: Block application if posting is closed or deadline passed (14.354958ms)
-✔ 2.4 Trigger trg_interview_clash: Detect and block overlapping interview schedule (3.127583ms)
-✔ 3.1 sp_apply: Reject application if student CGPA is below cutoff (7.779583ms)
-✔ 3.2 sp_advance_stage: Block illegal stage transition from Applied directly to Accepted (6.602875ms)
-✔ 3.3 sp_issue_offer: Issue offer and advance application stage to Offered (9.990792ms)
-✔ 3.4 sp_accept_offer & University Cascade Policy: Concurrency-safe acceptance auto-withdraws other active apps (7.269041ms)
-✔ 4.1 Concurrency: Prevent race condition claiming last opening with SELECT ... FOR UPDATE (13.916042ms)
-✔ 5.1 pgvector: Cosine distance calculation with 384-dimensional vectors (2.350417ms)
-✔ 6.1 MongoDB Aggregation: Average Rating per Company (7.384417ms)
-✔ 6.2 MongoDB Aggregation: Resume Skills Frequency (1.645583ms)
-✔ 6.3 MongoDB Aggregation: Interview Rubric Dynamic Keys (1.340667ms)
-✔ 7.1 Auth: Password hashing and verification with bcrypt (305.87975ms)
-✔ 7.2 Auth: JWT Token signing, verification, and role payload (2.324541ms)
-
-ℹ tests 16
-ℹ suites 0
-ℹ pass 16
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 442.12
-```
+| Suite | Tests | Covers |
+|---|---|---|
+| `tests/standalone_audit.test.js` | 63 | Login, embeddings, skill matching, file and SQL structure (no database needed) |
+| `tests/interntrack.test.js` | 27 | Constraints, triggers, procedures, concurrency, pgvector, MongoDB pipelines |
+| `tests/http_routes.test.js` | 13 | Input checks and company boundaries over HTTP |
+| `tests/workflow_fixes.test.js` | 11 | Withdrawal, posting skills, offer rules and expiry, recruiter approval, policies, MongoDB outage |
 
 ---
 
 ## 2. Detailed Verification Matrix
+
+This section describes the core database tests.
 
 ### Group 1: Relational Schema & Integrity Constraints
 - **Test 1.1 (`cgpa BETWEEN 0.00 AND 10.00`):**

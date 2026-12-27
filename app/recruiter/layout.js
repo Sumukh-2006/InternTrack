@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AppShell from '../../components/AppShell';
+import EmptyState from '../../components/EmptyState';
 
 export default function RecruiterLayout({ children }) {
   const router = useRouter();
@@ -66,7 +67,12 @@ export default function RecruiterLayout({ children }) {
       }}
       onLogout={handleLogout}
     >
-      {children}
+      {user.approved ? children : (
+        <EmptyState
+          title="Waiting for placement cell approval"
+          description={`Your request to join ${user.company_name} has been sent. You can manage postings and applicants once the placement cell approves it.`}
+        />
+      )}
     </AppShell>
   );
 }

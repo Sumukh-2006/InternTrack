@@ -2,9 +2,32 @@
 import { NextResponse } from 'next/server';
 const { query, withTransaction } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
-const { getMongoDb } = require('../../../../lib/mongo');
+const { getApprovedRecruiter, assertCanManageApplication, httpError } = require('../../../../lib/recruiter');
+const { notifyUser } = require('../../../../lib/notifications');
 
 export const dynamic = 'force-dynamic';
+
+export async function GET(request) {
+  try {
+    const user = requireAuth(request, ['recruiter']);
+    const recruiter = await getApprovedRecruiter(user);
+    const res = await query(
+      `SELECT i.interview_id, i.round_no, i.scheduled_at, i.status,
+              s.full_name AS candidate_name, p.title AS posting_title
+       FROM interview i
+       JOIN application a ON i.application_id = a.application_id
+       JOIN student s ON a.student_id = s.student_id
+       JOIN internship_posting p ON a.posting_id = p.posting_id
+       WHERE p.company_id = $1 AND i.status <> 'cancelled'
+       ORDER BY i.scheduled_at DESC`,
+      [recruiter.company_id]
+    );
+    return NextResponse.json({ interviews: res.rows });
+  } catch (err) {
+    console.error('Fetch interviews error:', err);
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
+  }
+}
 
 export async function POST(request) {
   try {
@@ -18,28 +41,35 @@ export async function POST(request) {
 
     let recruiterId = panelistRecruiterId;
     if (user.role === 'recruiter') {
-      const rec = await query('SELECT recruiter_id, company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      if (rec.rows.length === 0) {
-        return NextResponse.json({ error: 'Recruiter profile not found' }, { status: 404 });
-      }
-      if (!recruiterId) {
-        recruiterId = rec.rows[0].recruiter_id;
-      }
-      const appOwner = await query(
-        `SELECT p.company_id FROM application a JOIN internship_posting p ON a.posting_id = p.posting_id WHERE a.application_id = $1`,
-        [parseInt(applicationId)]
-      );
-      if (appOwner.rows.length === 0 || appOwner.rows[0].company_id !== rec.rows[0].company_id) {
-        return NextResponse.json(
-          { error: 'Forbidden: You cannot schedule interviews for another company\'s candidates.' },
-          { status: 403 }
-        );
-      }
+      const recruiter = await getApprovedRecruiter(user);
+      await assertCanManageApplication(user, parseInt(applicationId, 10));
+      recruiterId = recruiter.recruiter_id;
+    }
+
+    const startsAt = new Date(scheduledAt);
+    if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
+      return NextResponse.json({ error: 'Choose an interview time in the future' }, { status: 400 });
     }
 
     let interviewId;
+    let application;
 
     await withTransaction(async (client) => {
+      const appRes = await client.query(
+        `SELECT a.current_stage, s.user_id, p.title
+         FROM application a
+         JOIN student s ON a.student_id = s.student_id
+         JOIN internship_posting p ON a.posting_id = p.posting_id
+         WHERE a.application_id = $1
+         FOR UPDATE OF a`,
+        [parseInt(applicationId, 10)]
+      );
+      application = appRes.rows[0];
+      if (!application) throw httpError(404, 'Application not found');
+      if (!['Shortlisted', 'Interview'].includes(application.current_stage)) {
+        throw httpError(400, `Shortlist the candidate before scheduling an interview (current stage: ${application.current_stage}).`);
+      }
+
       // 1. Insert interview (trigger trg_interview_clash will run BEFORE INSERT)
       const intRes = await client.query(`
         INSERT INTO interview (
@@ -49,7 +79,7 @@ export async function POST(request) {
       `, [
         parseInt(applicationId),
         parseInt(roundNo),
-        new Date(scheduledAt),
+        startsAt,
         parseInt(durationMin) || 45,
         mode || 'online',
         linkOrRoom || 'https://meet.google.com/pes-interview',
@@ -67,29 +97,16 @@ export async function POST(request) {
       }
 
       // 3. Move stage to Interview if currently Shortlisted
-      const appRes = await client.query('SELECT current_stage, student_id, posting_id FROM application WHERE application_id = $1', [applicationId]);
-      const app = appRes.rows[0];
-      if (app.current_stage === 'Shortlisted') {
+      if (application.current_stage === 'Shortlisted') {
         await client.query(`CALL sp_advance_stage($1, 'Interview', $2, 'Interview round scheduled');`, [applicationId, user.userId]);
       }
+    });
 
-      // 4. Create student notification in MongoDB
-      const studentUserRes = await client.query('SELECT user_id, full_name FROM student WHERE student_id = $1', [app.student_id]);
-      const studentUserId = studentUserRes.rows[0].user_id;
-
-      const postingRes = await client.query('SELECT title FROM internship_posting WHERE posting_id = $1', [app.posting_id]);
-      const postingTitle = postingRes.rows[0].title;
-
-      const mongoDb = await getMongoDb();
-      await mongoDb.collection('notifications').insertOne({
-        user_id: studentUserId,
-        type: 'INTERVIEW_SCHEDULED',
-        title: `Interview Round ${roundNo} Scheduled`,
-        message: `Your interview for ${postingTitle} has been scheduled for ${new Date(scheduledAt).toLocaleString()}.`,
-        read: false,
-        created_at: new Date(),
-        expireAt: new Date(Date.now() + 30 * 86400000),
-      });
+    const when = startsAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+    await notifyUser(application.user_id, {
+      type: 'INTERVIEW_SCHEDULED',
+      title: `Interview Round ${roundNo} Scheduled`,
+      message: `Your interview for ${application.title} has been scheduled for ${when} IST.`,
     });
 
     return NextResponse.json({
@@ -98,6 +115,6 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (err) {
     console.error('Schedule interview error:', err);
-    return NextResponse.json({ error: err.message || 'Failed to schedule interview' }, { status: 400 });
+    return NextResponse.json({ error: err.message || 'Failed to schedule interview' }, { status: err.status || 400 });
   }
 }

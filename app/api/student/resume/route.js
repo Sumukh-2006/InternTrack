@@ -4,6 +4,7 @@ const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
 const { getMongoDb } = require('../../../../lib/mongo');
 const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
+const { findSkills } = require('../../../../lib/skills');
 
 export const dynamic = 'force-dynamic';
 
@@ -18,14 +19,8 @@ export async function POST(request) {
 
     // Extract skills present in the raw text or parsed projects
     const allSkillsRes = await query('SELECT skill_id, name FROM skill');
-    const detectedSkills = [];
-    const textToScan = `${rawText || ''} ${JSON.stringify(parsedData || {})}`.toLowerCase();
-
-    for (const sk of allSkillsRes.rows) {
-      if (textToScan.includes(sk.name.toLowerCase())) {
-        detectedSkills.push(sk.name);
-      }
-    }
+    const textToScan = `${rawText || ''} ${JSON.stringify(parsedData || {})}`;
+    const detectedSkills = findSkills(textToScan, allSkillsRes.rows.map((sk) => sk.name));
 
     // Save to MongoDB collection `resumes`
     const mongoDb = await getMongoDb();
@@ -43,8 +38,13 @@ export async function POST(request) {
       { upsert: true }
     );
 
-    // Recompute embedding with detected skills
-    const combinedText = `${student.full_name} ${student.about || ''} ${detectedSkills.join(' ')}`;
+    // Recompute embedding from the saved skills plus those found in the resume
+    const savedSkills = await query(
+      'SELECT sk.name FROM student_skill ss JOIN skill sk ON ss.skill_id = sk.skill_id WHERE ss.student_id = $1',
+      [student.student_id]
+    );
+    const skillNames = [...new Set([...savedSkills.rows.map((r) => r.name), ...detectedSkills])];
+    const combinedText = `${student.full_name} ${student.about || ''} ${skillNames.join(' ')}`;
     const embedding = generateEmbedding(combinedText);
 
     await query(

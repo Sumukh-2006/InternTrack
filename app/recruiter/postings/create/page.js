@@ -34,12 +34,15 @@ export default function CreatePostingPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch('/api/student/profile')
-      .then((res) => res.json())
-      .then((data) => {
-        setAllSkills(data.allSkills || []);
-        if (data.allSkills?.length > 0) setSkillInputId(data.allSkills[0].skill_id.toString());
-      });
+    fetch('/api/recruiter/form-options')
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load skills');
+        setAllSkills(data.allSkills);
+        if (data.allSkills.length > 0) setSkillInputId(data.allSkills[0].skill_id.toString());
+        setMinCgpa(data.defaults.minCgpa.toFixed(2));
+      })
+      .catch((err) => setError(err.message));
   }, []);
 
   const handleAddSkill = () => {

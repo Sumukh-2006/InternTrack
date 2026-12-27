@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 const { pool } = require('../../../../../lib/db');
 const { requireAuth } = require('../../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../../lib/recruiter');
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,13 @@ export async function POST(request) {
       );
     }
 
-    const validStages = ['Applied', 'Shortlisted', 'Interview', 'Offered', 'Accepted', 'Rejected', 'Withdrawn'];
-    if (!validStages.includes(newStage)) {
+    // Offers are issued on the Offers page, and only students accept them or withdraw
+    const allowedStages = user.role === 'admin'
+      ? ['Shortlisted', 'Interview', 'Rejected', 'Withdrawn']
+      : ['Shortlisted', 'Interview', 'Rejected'];
+    if (!allowedStages.includes(newStage)) {
       return NextResponse.json(
-        { error: `Invalid stage: '${newStage}'. Must be one of: ${validStages.join(', ')}` },
+        { error: `Invalid stage: '${newStage}'. Must be one of: ${allowedStages.join(', ')}` },
         { status: 400 }
       );
     }
@@ -37,17 +41,11 @@ export async function POST(request) {
       );
     }
 
+    // 1. Authorization & Tenant Boundary Pre-Validation
+    const recruiter = user.role === 'recruiter' ? await getApprovedRecruiter(user) : null;
     client = await pool.connect();
 
-    // 1. Authorization & Tenant Boundary Pre-Validation
-    let userCompanyId = null;
-    if (user.role === 'recruiter') {
-      const rec = await client.query('SELECT company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      if (rec.rows.length === 0) {
-        return NextResponse.json({ error: 'Recruiter profile not found' }, { status: 404 });
-      }
-      userCompanyId = rec.rows[0].company_id;
-
+    if (recruiter) {
       // Verify all applications exist and belong to the recruiter's company
       const checkRes = await client.query(
         `SELECT a.application_id, p.company_id 
@@ -60,7 +58,7 @@ export async function POST(request) {
       const foundAppMap = new Map(checkRes.rows.map(r => [r.application_id, r.company_id]));
       for (const appId of parsedIds) {
         const compId = foundAppMap.get(appId);
-        if (!compId || compId !== userCompanyId) {
+        if (!compId || compId !== recruiter.company_id) {
           return NextResponse.json(
             { error: 'Forbidden: You do not have permission to modify applications belonging to another company.' },
             { status: 403 }

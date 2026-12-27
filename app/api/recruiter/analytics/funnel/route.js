@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../../lib/db');
 const { requireAuth } = require('../../../../../lib/auth');
+const { getApprovedRecruiter } = require('../../../../../lib/recruiter');
 
 export const dynamic = 'force-dynamic';
 
@@ -11,26 +12,24 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const postingId = searchParams.get('postingId');
 
-    let sql = `
-      SELECT *
-      FROM v_posting_funnel
-    `;
+    const conditions = [];
     const params = [];
-
-    if (postingId) {
-      sql += ` WHERE posting_id = $1`;
-      params.push(parseInt(postingId));
-    } else if (user.role === 'recruiter') {
-      const rec = await query('SELECT company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      sql = `
-        SELECT f.*
-        FROM v_posting_funnel f
-        JOIN internship_posting p ON f.posting_id = p.posting_id
-        WHERE p.company_id = $1
-        ORDER BY f.posting_id DESC;
-      `;
-      params.push(rec.rows[0].company_id);
+    if (user.role === 'recruiter') {
+      params.push((await getApprovedRecruiter(user)).company_id);
+      conditions.push(`p.company_id = $${params.length}`);
     }
+    if (postingId) {
+      params.push(parseInt(postingId, 10));
+      conditions.push(`f.posting_id = $${params.length}`);
+    }
+
+    const sql = `
+      SELECT f.*
+      FROM v_posting_funnel f
+      JOIN internship_posting p ON f.posting_id = p.posting_id
+      ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+      ORDER BY f.posting_id DESC
+    `;
 
     const res = await query(sql, params);
     return NextResponse.json({ funnel: res.rows });

@@ -2,7 +2,9 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
-const { getMongoDb } = require('../../../../lib/mongo');
+const { assertCanManageApplication } = require('../../../../lib/recruiter');
+const { getPolicyDefaults } = require('../../../../lib/policies');
+const { notifyUser } = require('../../../../lib/notifications');
 
 export const dynamic = 'force-dynamic';
 
@@ -17,19 +19,11 @@ export async function POST(request) {
     }
 
     // Authorization: Verify recruiter belongs to the company owning the posting
-    if (user.role === 'recruiter') {
-      const recRes = await query('SELECT company_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      const userCompanyId = recRes.rows[0]?.company_id;
-      const appOwner = await query(
-        `SELECT p.company_id FROM application a JOIN internship_posting p ON a.posting_id = p.posting_id WHERE a.application_id = $1`,
-        [parseInt(applicationId)]
-      );
-      if (appOwner.rows.length === 0 || appOwner.rows[0].company_id !== userCompanyId) {
-        return NextResponse.json(
-          { error: 'Forbidden: You cannot issue offers for candidates applied to another company.' },
-          { status: 403 }
-        );
-      }
+    await assertCanManageApplication(user, parseInt(applicationId, 10));
+
+    const days = expiryDays ? Number(expiryDays) : (await getPolicyDefaults()).offerExpiryDays;
+    if (!Number.isInteger(days) || days < 1 || days > 90) {
+      return NextResponse.json({ error: 'Offer expiry must be a whole number from 1 to 90 days' }, { status: 400 });
     }
 
     // Call stored procedure sp_issue_offer
@@ -39,7 +33,7 @@ export async function POST(request) {
         parseInt(applicationId),
         parseFloat(stipend),
         new Date(startDate),
-        parseInt(expiryDays) || 7,
+        days,
         user.userId,
       ]
     );
@@ -57,15 +51,10 @@ export async function POST(request) {
 
     if (appRes.rows.length > 0) {
       const { user_id: studentUserId, posting_title, company_name } = appRes.rows[0];
-      const mongoDb = await getMongoDb();
-      await mongoDb.collection('notifications').insertOne({
-        user_id: studentUserId,
+      await notifyUser(studentUserId, {
         type: 'OFFER_ISSUED',
         title: `Offer Received from ${company_name}!`,
         message: `Congratulations! ${company_name} has issued an internship offer for ${posting_title} with stipend ₹${stipend}/mo. Please respond before expiry.`,
-        read: false,
-        created_at: new Date(),
-        expireAt: new Date(Date.now() + 30 * 86400000),
       });
     }
 
@@ -75,6 +64,6 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (err) {
     console.error('Issue offer error:', err);
-    return NextResponse.json({ error: err.message || 'Failed to issue offer' }, { status: 400 });
+    return NextResponse.json({ error: err.message || 'Failed to issue offer' }, { status: err.status || 400 });
   }
 }

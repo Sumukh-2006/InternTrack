@@ -26,7 +26,7 @@ export async function GET(request) {
     return NextResponse.json({ reviews });
   } catch (err) {
     console.error('Fetch reviews error:', err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 

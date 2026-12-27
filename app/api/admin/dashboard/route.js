@@ -14,7 +14,8 @@ export async function GET(request) {
       SELECT 
         (SELECT COUNT(*) FROM student) AS total_students,
         (SELECT COUNT(*) FROM company) AS total_companies,
-        (SELECT COUNT(*) FROM company WHERE verified = FALSE) AS pending_verifications,
+        (SELECT COUNT(*) FROM company WHERE verified = FALSE)
+          + (SELECT COUNT(*) FROM recruiter r JOIN app_user u ON r.user_id = u.user_id WHERE NOT r.approved AND u.is_active) AS pending_verifications,
         (SELECT COUNT(*) FROM internship_posting WHERE status = 'open') AS open_postings,
         (SELECT COUNT(*) FROM application) AS total_applications,
         (SELECT COUNT(*) FROM offer WHERE status = 'accepted') AS total_placed

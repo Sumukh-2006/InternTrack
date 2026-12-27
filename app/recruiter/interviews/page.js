@@ -14,6 +14,11 @@ import {
   IconVideo,
 } from '@tabler/icons-react';
 
+const canSchedule = (c) => ['Shortlisted', 'Interview'].includes(c.current_stage);
+
+// Formats a date for <input type="datetime-local">, which works in the browser's own time zone
+const toLocalInput = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
 export default function RecruiterInterviewsPage() {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -21,12 +26,13 @@ export default function RecruiterInterviewsPage() {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [selectedAppId, setSelectedAppId] = useState('');
   const [roundNo, setRoundNo] = useState('1');
-  const [scheduledAt, setScheduledAt] = useState(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16));
+  const [scheduledAt, setScheduledAt] = useState(toLocalInput(new Date(Date.now() + 2 * 86400000)));
   const [durationMin, setDurationMin] = useState('45');
   const [linkOrRoom, setLinkOrRoom] = useState('https://meet.google.com/xyz-interntrack');
 
   // Feedback fields
-  const [feedbackInterviewId, setFeedbackInterviewId] = useState('1');
+  const [interviews, setInterviews] = useState([]);
+  const [feedbackInterviewId, setFeedbackInterviewId] = useState('');
   const [rubric, setRubric] = useState({ dsa: 4, system_design: 5, communication: 4, problem_solving: 5 });
   const [comments, setComments] = useState('');
   const [recommendation, setRecommendation] = useState('Hire');
@@ -50,7 +56,8 @@ export default function RecruiterInterviewsPage() {
           });
         }
         setCandidates(allApplicants);
-        if (allApplicants.length > 0) setSelectedAppId(allApplicants[0].application_id.toString());
+        const firstReady = allApplicants.find(canSchedule);
+        setSelectedAppId(firstReady ? firstReady.application_id.toString() : '');
         setLoading(false);
       })
       .catch((err) => {
@@ -59,8 +66,20 @@ export default function RecruiterInterviewsPage() {
       });
   };
 
+  const fetchInterviews = () => {
+    fetch('/api/recruiter/interviews')
+      .then((res) => res.json())
+      .then((data) => {
+        const list = data.interviews || [];
+        setInterviews(list);
+        setFeedbackInterviewId(list.length > 0 ? list[0].interview_id.toString() : '');
+      })
+      .catch((err) => console.error(err));
+  };
+
   useEffect(() => {
     fetchCandidates();
+    fetchInterviews();
   }, []);
 
   const handleScheduleSubmit = async (e) => {
@@ -76,7 +95,7 @@ export default function RecruiterInterviewsPage() {
         body: JSON.stringify({
           applicationId: selectedAppId,
           roundNo,
-          scheduledAt,
+          scheduledAt: new Date(scheduledAt).toISOString(),
           durationMin,
           linkOrRoom,
         }),
@@ -88,6 +107,7 @@ export default function RecruiterInterviewsPage() {
       setMessage('Interview scheduled successfully! Student notification dispatched in MongoDB.');
       setShowScheduleModal(false);
       fetchCandidates();
+      fetchInterviews();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -119,6 +139,7 @@ export default function RecruiterInterviewsPage() {
       setMessage('Interview evaluation feedback recorded in MongoDB document store.');
       setShowFeedbackModal(false);
       setComments('');
+      fetchInterviews();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -251,6 +272,8 @@ export default function RecruiterInterviewsPage() {
                         setSelectedAppId(c.application_id.toString());
                         setShowScheduleModal(true);
                       }}
+                      disabled={!canSchedule(c)}
+                      title={canSchedule(c) ? undefined : 'Only shortlisted or interviewing candidates can be scheduled'}
                       className="btn btn-secondary btn-sm"
                       style={{ fontSize: '0.74rem' }}
                     >
@@ -293,7 +316,7 @@ export default function RecruiterInterviewsPage() {
                   value={selectedAppId}
                   onChange={(e) => setSelectedAppId(e.target.value)}
                 >
-                  {candidates.map((c) => (
+                  {candidates.filter(canSchedule).map((c) => (
                     <option key={c.application_id} value={c.application_id}>
                       {c.full_name} ({c.usn}) — {c.posting_title} [{c.current_stage}]
                     </option>
@@ -358,7 +381,7 @@ export default function RecruiterInterviewsPage() {
                 <button type="button" onClick={() => setShowScheduleModal(false)} className="btn btn-secondary">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">
+                <button type="submit" disabled={submitting || !selectedAppId} className="btn btn-primary">
                   {submitting ? 'Verifying Clashes...' : 'Confirm & Schedule'}
                 </button>
               </div>
@@ -389,15 +412,21 @@ export default function RecruiterInterviewsPage() {
 
             <form onSubmit={handleFeedbackSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label className="form-label">Interview ID</label>
-                <input
-                  type="number"
-                  className="form-input"
+                <label className="form-label">Interview</label>
+                <select
+                  className="form-select"
                   style={{ width: '100%' }}
                   value={feedbackInterviewId}
                   onChange={(e) => setFeedbackInterviewId(e.target.value)}
                   required
-                />
+                >
+                  {interviews.length === 0 && <option value="">No interviews scheduled yet</option>}
+                  {interviews.map((i) => (
+                    <option key={i.interview_id} value={i.interview_id}>
+                      {i.candidate_name} — {i.posting_title}, Round {i.round_no} [{i.status}]
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -486,7 +515,7 @@ export default function RecruiterInterviewsPage() {
                 <button type="button" onClick={() => setShowFeedbackModal(false)} className="btn btn-secondary">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting} className="btn btn-primary">
+                <button type="submit" disabled={submitting || !feedbackInterviewId} className="btn btn-primary">
                   {submitting ? 'Saving to MongoDB...' : 'Save Feedback'}
                 </button>
               </div>

@@ -3,20 +3,21 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-const { pool, query, withTransaction } = require('../lib/db');
+const { pool, withTransaction, isRemoteDb } = require('../lib/db');
 const { getMongoDb, initMongoIndexes } = require('../lib/mongo');
+const { seedMongo } = require('./seed_mongo');
 const { hashPassword } = require('../lib/auth');
 const { generateEmbedding, vectorToSql } = require('../lib/embeddings');
 
 async function seed() {
   console.log('--- Starting InternTrack Database Seeding ---');
 
-  // Safety Guard: Abort if running in production without explicit confirmation
-  const isProduction = process.env.NODE_ENV === 'production';
+  // Safety Guard: Abort on a production or remote database without explicit confirmation
+  const isProduction = process.env.NODE_ENV === 'production' || isRemoteDb;
   const allowDestructive = process.env.ALLOW_DESTRUCTIVE_SEED === 'true';
 
   if (isProduction && !allowDestructive) {
-    console.error('CRITICAL SAFETY ABORT: scripts/seed.js was invoked in a PRODUCTION environment without ALLOW_DESTRUCTIVE_SEED=true.');
+    console.error('CRITICAL SAFETY ABORT: scripts/seed.js was pointed at a PRODUCTION or REMOTE database without ALLOW_DESTRUCTIVE_SEED=true.');
     console.error('Seeding performs a destructive TRUNCATE across all 17 tables and deletes all MongoDB documents.');
     console.error('To proceed, explicitly set ALLOW_DESTRUCTIVE_SEED=true.');
     process.exit(1);
@@ -316,29 +317,6 @@ async function seed() {
         }
       }
 
-      // MongoDB parsed resume document
-      await mongoDb.collection('resumes').insertOne({
-        student_id: studentId,
-        uploaded_at: new Date(),
-        raw_text: `${s.name} - ${s.usn}\nDepartment: ${s.dept}, PES University\nCGPA: ${s.cgpa}\nSummary: ${s.about}`,
-        parsed: {
-          education: [
-            { institution: 'PES University', degree: 'B.Tech', major: s.dept, cgpa: s.cgpa, year: '2022-2026' }
-          ],
-          projects: [
-            {
-              name: `${s.name.split(' ')[0]} Systems Project`,
-              tech: s.skills.slice(0, 3).map(x => x.name),
-              desc: `Engineered high-performance production-ready application demonstrating core concepts.`
-            }
-          ],
-          experience: [
-            { role: 'Undergraduate Research Assistant', company: 'PES Center for Data Sciences', duration: '6 Months' }
-          ],
-          certifications: ['AWS Certified Cloud Practitioner', 'Algorithms Specialization']
-        },
-        extracted_skills: s.skills.map(x => x.name)
-      });
     }
 
     // Seed Internship Postings
@@ -498,18 +476,6 @@ async function seed() {
         }
       }
 
-      // MongoDB posting document
-      await mongoDb.collection('posting_documents').insertOne({
-        posting_id: postingId,
-        raw_jd: p.description,
-        responsibilities: [
-          'Design and implement robust production components.',
-          'Collaborate with global engineering teams and mentors.',
-          'Participate in code reviews, design docs, and testing.'
-        ],
-        perks: ['Competitive monthly stipend', 'Free university transport', 'Mentorship program', 'Certificate of Completion'],
-        created_at: new Date()
-      });
     }
 
     console.log(`Seeded ${postings.length} internship postings.`);
@@ -584,114 +550,9 @@ async function seed() {
     console.log('Refreshed materialized view mv_skill_demand.');
   });
 
-  // 4. Seed MongoDB specific collections: interview_feedback, reviews, notifications, activity logs
-  console.log('Seeding MongoDB collections...');
+  // 4. MongoDB documents that match the rows above
+  await seedMongo();
 
-  // Interview Feedback with variable rubric
-  await mongoDb.collection('interview_feedback').insertMany([
-    {
-      interview_id: 1,
-      panelist_id: 1,
-      rubric: {
-        dsa: 4.5,
-        system_design: 4.8,
-        concurrency: 4.6,
-        communication: 4.2
-      },
-      comments: 'Exceptional understanding of distributed locking and transaction isolation levels. Strong candidate for Google Cloud.',
-      recommendation: 'Strong Hire',
-      created_at: new Date()
-    }
-  ]);
-
-  // Experience Reviews from students
-  await mongoDb.collection('experience_reviews').insertMany([
-    {
-      company_id: 1,
-      company_name: 'Google',
-      student_id: 1,
-      student_name: 'Alumni 2024',
-      ratings: {
-        mentorship: 5,
-        learning: 5,
-        work_life_balance: 4,
-        compensation: 5
-      },
-      text: 'Working on Google Cloud was the best engineering experience of my undergraduate degree. True distributed systems at scale.',
-      tags: ['Mentorship', 'High Scale', 'Go', 'PPO Offered'],
-      created_at: new Date(Date.now() - 30 * 86400000)
-    },
-    {
-      company_id: 2,
-      company_name: 'Microsoft',
-      student_id: 2,
-      student_name: 'Alumni 2024',
-      ratings: {
-        mentorship: 4,
-        learning: 5,
-        work_life_balance: 5,
-        compensation: 4
-      },
-      text: 'Great work culture and supportive team. Got to work on Azure ML pipelines directly impacting customers.',
-      tags: ['Work Culture', 'Azure', 'Machine Learning'],
-      created_at: new Date(Date.now() - 45 * 86400000)
-    },
-    {
-      company_id: 3,
-      company_name: 'Amazon',
-      student_id: 3,
-      student_name: 'Alumni 2024',
-      ratings: {
-        mentorship: 4,
-        learning: 4,
-        work_life_balance: 3,
-        compensation: 5
-      },
-      text: 'Fast paced development with deep ownership. AWS leadership principles are put into practice daily.',
-      tags: ['Fast Paced', 'AWS', 'High Ownership'],
-      created_at: new Date(Date.now() - 60 * 86400000)
-    }
-  ]);
-
-  // Notifications (with TTL expiry date)
-  await mongoDb.collection('notifications').insertMany([
-    {
-      user_id: 3, // Sumukh's user_id
-      type: 'INTERVIEW_SCHEDULED',
-      title: 'Google Technical Interview Round 1 Scheduled',
-      message: 'Your Round 1 Technical Interview for Google Cloud & Distributed Systems is scheduled for 2 days from now.',
-      read: false,
-      created_at: new Date(),
-      expireAt: new Date(Date.now() + 30 * 86400000) // TTL 30 days
-    },
-    {
-      user_id: 5, // Rohan Sharma
-      type: 'OFFER_ISSUED',
-      title: 'Offer Received from Microsoft!',
-      message: 'Congratulations! Microsoft has issued an internship offer with stipend ₹1,00,000/mo. Please review and respond before deadline.',
-      read: false,
-      created_at: new Date(),
-      expireAt: new Date(Date.now() + 30 * 86400000)
-    }
-  ]);
-
-  // Activity stream
-  await mongoDb.collection('activity_logs').insertMany([
-    {
-      user_id: 1,
-      action: 'SYSTEM_BOOTSTRAP',
-      meta: { message: 'InternTrack database initialized and seeded successfully' },
-      ts: new Date()
-    },
-    {
-      user_id: 2,
-      action: 'COMPANY_VERIFIED',
-      meta: { company: 'Google', verified_by: 'Placement Cell Admin' },
-      ts: new Date()
-    }
-  ]);
-
-  console.log('MongoDB collections seeded successfully.');
   console.log('--- Seed Completed Successfully! ---');
   await pool.end();
   process.exit(0);

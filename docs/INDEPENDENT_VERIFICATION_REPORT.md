@@ -9,6 +9,8 @@
 **Final Submission Verdict:** **LEVEL 3 ACADEMIC READY & CLEAN-ROOM VERIFIED (40/40 TESTS PASSING)**  
 **Production Readiness Verdict:** **NOT PRODUCTION READY (Hardened for Academic Demonstration, Requires Cloud Secrets, Distributed Tracing & WAF for Production)**
 
+> **Note (27 December 2026):** this report records an earlier audit, when the project had 40 tests. See [current test results](12_testing_results.md).
+
 ---
 
 ## 1. AUDIT SCOPE & METHODOLOGY

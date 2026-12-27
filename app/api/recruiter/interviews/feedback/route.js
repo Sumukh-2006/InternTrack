@@ -1,6 +1,7 @@
 // app/api/recruiter/interviews/feedback/route.js
 import { NextResponse } from 'next/server';
 const { requireAuth } = require('../../../../../lib/auth');
+const { getApprovedRecruiter, assertCanManageApplication } = require('../../../../../lib/recruiter');
 const { getMongoDb } = require('../../../../../lib/mongo');
 const { query } = require('../../../../../lib/db');
 
@@ -16,11 +17,20 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Interview ID and evaluation rubric are required' }, { status: 400 });
     }
 
-    let panelistId = user.userId;
-    if (user.role === 'recruiter') {
-      const rec = await query('SELECT recruiter_id FROM recruiter WHERE user_id = $1', [user.userId]);
-      if (rec.rows.length > 0) panelistId = rec.rows[0].recruiter_id;
+    const interviewRes = await query(
+      'SELECT application_id, status FROM interview WHERE interview_id = $1',
+      [parseInt(interviewId, 10)]
+    );
+    const interview = interviewRes.rows[0];
+    if (!interview) {
+      return NextResponse.json({ error: 'Interview not found' }, { status: 404 });
     }
+    await assertCanManageApplication(user, interview.application_id);
+    if (interview.status === 'cancelled') {
+      return NextResponse.json({ error: 'This interview was cancelled' }, { status: 400 });
+    }
+
+    const panelistId = user.role === 'recruiter' ? (await getApprovedRecruiter(user)).recruiter_id : user.userId;
 
     // Save structured feedback in MongoDB
     const mongoDb = await getMongoDb();

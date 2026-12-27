@@ -14,7 +14,8 @@ export default function RecruiterAnalyticsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/recruiter/analytics/funnel')
+    const postingId = new URLSearchParams(window.location.search).get('postingId');
+    fetch(`/api/recruiter/analytics/funnel${postingId ? `?postingId=${encodeURIComponent(postingId)}` : ''}`)
       .then((res) => res.json())
       .then((data) => {
         setFunnelData(data.funnel || []);

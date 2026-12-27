@@ -46,14 +46,10 @@ export default function PipelinePage() {
       setMessage(null);
       setError(null);
 
-      const res = await fetch('/api/recruiter/applications/bulk-stage', {
+      const res = await fetch('/api/student/withdraw', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          applicationIds: [applicationId],
-          newStage: 'Withdrawn',
-          reason: 'Student initiated withdrawal from portal',
-        }),
+        body: JSON.stringify({ applicationId }),
       });
 
       const data = await res.json();

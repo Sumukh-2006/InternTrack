@@ -44,6 +44,6 @@ export async function POST(request) {
     console.error('Apply error:', err);
     // Extract clean PostgreSQL exception message
     const msg = err.message || 'Failed to submit application';
-    return NextResponse.json({ error: msg }, { status: 400 });
+    return NextResponse.json({ error: msg }, { status: err.status || 400 });
   }
 }

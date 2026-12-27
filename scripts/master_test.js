@@ -10,6 +10,7 @@
 //   node scripts/master_test.js          # Run all tests (requires Docker containers running)
 //   node scripts/master_test.js --quick  # Run only standalone tests (no Docker needed)
 
+require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const { execSync } = require('child_process');
 const path = require('path');
 const net = require('net');
@@ -25,6 +26,12 @@ function checkPort(host, port) {
     socket.on('error', () => { socket.destroy(); resolve(false); });
     socket.connect(port, host);
   });
+}
+
+function hostAndPort(url, defaultPort) {
+  if (!url) return ['localhost', defaultPort];
+  const { hostname, port } = new URL(url);
+  return [hostname, Number(port) || defaultPort];
 }
 
 async function main() {
@@ -77,8 +84,8 @@ async function main() {
   console.log('PHASE 2: Database Connectivity Check');
   console.log('━'.repeat(78));
 
-  const pgUp = await checkPort('localhost', 5432);
-  const mongoUp = await checkPort('localhost', 27017);
+  const pgUp = await checkPort(...hostAndPort(process.env.DATABASE_URL, 5432));
+  const mongoUp = await checkPort(...hostAndPort(process.env.MONGODB_URI, 27017));
 
   console.log(`  PostgreSQL (port 5432): ${pgUp ? '✅ CONNECTED' : '❌ NOT RUNNING'}`);
   console.log(`  MongoDB    (port 27017): ${mongoUp ? '✅ CONNECTED' : '❌ NOT RUNNING'}`);
@@ -133,7 +140,7 @@ async function main() {
   console.log('━'.repeat(78));
   try {
     const output = execSync(
-      'node --test tests/http_routes.test.js',
+      'node --test tests/http_routes.test.js tests/workflow_fixes.test.js',
       { cwd: projectRoot, encoding: 'utf-8', timeout: 180000, stdio: 'pipe' }
     );
     const passMatch = output.match(/pass (\d+)/);

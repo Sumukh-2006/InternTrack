@@ -22,17 +22,21 @@ export default function StudentReviewsPage() {
   const [tagsInput, setTagsInput] = useState('Mentorship, PPO Offered, Good Culture');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const fetchReviews = () => {
     setLoading(true);
     fetch('/api/reviews')
-      .then((res) => res.json())
-      .then((data) => {
-        setReviews(data.reviews || []);
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load reviews');
+        setReviews(data.reviews);
+        setLoadError(null);
         setLoading(false);
       })
       .catch((err) => {
         console.error(err);
+        setLoadError(err.message);
         setLoading(false);
       });
   };
@@ -130,6 +134,8 @@ export default function StudentReviewsPage() {
             <div key={i} style={{ height: '140px', background: 'var(--surface)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }} />
           ))}
         </div>
+      ) : loadError ? (
+        <EmptyState icon={<IconMessageCircle size={28} />} title="Reviews could not be loaded" description={loadError} />
       ) : reviews.length === 0 ? (
         <EmptyState
           icon={<IconMessageCircle size={28} />}

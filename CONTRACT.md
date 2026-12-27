@@ -101,10 +101,10 @@
 - **Fetches:**
   - `GET /api/student/pipeline`
     - Response keys: `applications[]` with `application_id`, `posting_id`, `title`, `company_name`, `current_stage`, `applied_at`, `history[]`
-  - `POST /api/recruiter/applications/bulk-stage` (Used for student self-withdrawal)
+  - `POST /api/student/withdraw`
     - Headers: `{ 'Content-Type': 'application/json' }`
-    - Body: `{ applicationIds: [applicationId], newStage: 'Withdrawn', reason: 'Student initiated withdrawal from portal' }`
-    - Response: `{ results: { successful: [], failed: [] } }`
+    - Body: `{ applicationId }`
+    - Response: `{ message, applicationId }`
 
 ### `app/student/offers/page.js` (Offer Review & Acceptance Cascade)
 - **Fetches:**
@@ -199,7 +199,7 @@
   - Department check checkboxes: `selectedDepts[]`
   - Skills multi-select: `selectedSkills[]`
 - **Fetches:**
-  - `GET /api/student/profile` -> Response: `{ allSkills: [] }`
+  - `GET /api/recruiter/form-options` -> Response: `{ allSkills: [], defaults: { offerExpiryDays, minCgpa } }`
   - `POST /api/recruiter/postings`
     - Headers: `{ 'Content-Type': 'application/json' }`
     - Body: `{ title, description, location, mode, stipend, openings, deadline, startDate, durationWeeks, minCgpa, skills: selectedSkills, eligibleDepts: selectedDepts }`
@@ -321,4 +321,4 @@ For every portal refactor, this checklist must be re-validated:
 - [ ] No `router.push()` or redirect destination altered.
 - [ ] No component state structure or effect dependency array altered.
 - [ ] `npm run build` exits 0.
-- [ ] `npm test` passes 40/40.
+- [ ] `npm test` passes.

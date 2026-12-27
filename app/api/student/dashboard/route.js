@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
 const { getMongoDb } = require('../../../../lib/mongo');
+const { expireStaleOffers } = require('../../../../lib/offers');
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,8 @@ export async function GET(request) {
     }
 
     const student = stRes.rows[0];
+
+    await expireStaleOffers();
 
     // Pipeline stage distribution
     const stageRes = await query(
@@ -89,12 +92,19 @@ export async function GET(request) {
     );
 
     // Notifications from MongoDB
-    const mongoDb = await getMongoDb();
-    const notifications = await mongoDb.collection('notifications')
-      .find({ user_id: user.userId })
-      .sort({ created_at: -1 })
-      .limit(5)
-      .toArray();
+    let notifications = [];
+    let notificationsUnavailable = false;
+    try {
+      const mongoDb = await getMongoDb();
+      notifications = await mongoDb.collection('notifications')
+        .find({ user_id: user.userId })
+        .sort({ created_at: -1 })
+        .limit(5)
+        .toArray();
+    } catch (err) {
+      console.error('Notifications unavailable:', err.message);
+      notificationsUnavailable = true;
+    }
 
     return NextResponse.json({
       student,
@@ -106,6 +116,7 @@ export async function GET(request) {
       pendingOffers: offersRes.rows,
       upcomingDeadlines: deadlinesRes.rows,
       notifications,
+      notificationsUnavailable,
     });
   } catch (err) {
     console.error('Student dashboard error:', err);

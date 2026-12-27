@@ -18,7 +18,7 @@ graph TD
     end
 
     subgraph ServerLayer ["Next.js App Router (Fullstack Node.js Engine)"]
-        AuthMid["JWT Auth & RBAC Middleware<br/>(HTTP-Only Cookies, bcrypt)"]
+        AuthMid["JWT Auth & Role Checks in Each Route<br/>(HTTP-Only Cookies, bcrypt)"]
         APIRoutes["REST API Route Handlers<br/>(/api/student/*, /api/recruiter/*, /api/admin/*)"]
         EmbedEngine["Vector Embedding Generator<br/>(384-d Dense Semantic Pipeline)"]
         ConnPG["PostgreSQL Connection Pool<br/>(pg, Min: 2, Max: 20)"]

@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
+const { expireStaleOffers } = require('../../../../lib/offers');
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,8 @@ export async function GET(request) {
 
     const stRes = await query('SELECT student_id FROM student WHERE user_id = $1', [user.userId]);
     const student = stRes.rows[0];
+
+    await expireStaleOffers();
 
     // Query the student pipeline view
     const sql = `

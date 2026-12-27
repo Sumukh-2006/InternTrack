@@ -57,6 +57,7 @@ export default function StudentDashboard() {
     pendingOffers = [],
     upcomingDeadlines = [],
     notifications = [],
+    notificationsUnavailable = false,
   } = data || {};
 
   return (
@@ -383,7 +384,7 @@ export default function StudentDashboard() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {notifications?.length === 0 ? (
               <div style={{ padding: '24px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-                No system notifications.
+                {notificationsUnavailable ? 'Notifications are unavailable right now.' : 'No system notifications.'}
               </div>
             ) : (
               notifications.map((n, i) => (
