@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request, { params }) {
   try {
     const user = requireAuth(request, ['recruiter', 'admin']);
-    const postingId = parseInt(params.id);
+    const postingId = parseInt((await params).id);
     const { searchParams } = new URL(request.url);
     const stage = searchParams.get('stage');
 

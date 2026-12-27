@@ -4,7 +4,7 @@
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Candidate:** Sumukh Shandilya | Semester V B.Tech CSE  
 **Project Title:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
-**Stack:** Next.js 14 App Router, PostgreSQL 16 (with `pgvector`, `pg_trgm`), MongoDB 7.0, Docker  
+**Stack:** Next.js 16 App Router, PostgreSQL 16 (with `pgvector`, `pg_trgm`), MongoDB 7.0, Docker  
 
 ---
 
@@ -142,7 +142,7 @@ Here is the academic and engineering justification contrasting the **three alter
 
 ---
 
-### 2.4 Why Next.js 14 App Router?
+### 2.4 Why Next.js 16 App Router?
 - **Unified Full-Stack Architecture:** Next.js combines React Server Components and React Client Components with server-side API Route Handlers.
 - **Zero Exposure of Database Credentials:** All database connections (`pg.Pool` and `MongoClient`) execute server-side; clients receive only sanitized JSON responses.
 - **Streaming & Mantine UI:** Mantine UI 7 provides accessible, responsive enterprise components.
@@ -492,7 +492,7 @@ To navigate the codebase during your viva presentation and explain where every f
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
 │                           INTERNTRACK MASTER DIRECTORY TREE                           │
 ├───────────────────────────────────────────────────────────────────────────────────────┤
-│ ├── app/                    # Next.js 14 App Router (Pages, Layouts & REST API Routes)│
+│ ├── app/                    # Next.js 16 App Router (Pages, Layouts & REST API Routes)│
 │ │   ├── (auth)/             # Authentication entry points (/login, /register)         │
 │ │   ├── admin/              # Placement Cell Director Portal (6 Pages)                │
 │ │   ├── recruiter/          # Corporate Partner Portal (7 Pages)                      │

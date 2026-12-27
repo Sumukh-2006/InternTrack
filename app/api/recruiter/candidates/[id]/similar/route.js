@@ -10,7 +10,7 @@ export async function GET(request, { params }) {
   try {
     const user = requireAuth(request, ['recruiter', 'admin']);
     if (user.role === 'recruiter') await getApprovedRecruiter(user);
-    const studentId = parseInt(params.id);
+    const studentId = parseInt((await params).id);
 
     // Fetch target candidate info
     const targetRes = await query(
