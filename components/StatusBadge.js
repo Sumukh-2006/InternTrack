@@ -83,7 +83,7 @@ const STAGE_STYLES = {
   },
 };
 
-export default function StatusBadge({ status, style = {} }) {
+export default function StatusBadge({ status, label = status, style = {} }) {
   const normKey = status ? String(status) : 'Withdrawn';
   const conf = STAGE_STYLES[normKey] || STAGE_STYLES[normKey.toLowerCase()] || STAGE_STYLES.Withdrawn;
 
@@ -115,7 +115,7 @@ export default function StatusBadge({ status, style = {} }) {
           backgroundColor: conf.dot,
         }}
       />
-      {status}
+      {label}
     </span>
   );
 }

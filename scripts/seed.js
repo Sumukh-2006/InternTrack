@@ -330,8 +330,8 @@ async function seed() {
         mode: 'hybrid',
         stipend: 110000.00,
         openings: 3,
-        deadlineDays: 14,
-        startDays: 60,
+        deadlineDays: 150,
+        startDays: 200,
         durationWeeks: 12,
         minCgpa: 8.50,
         eligibleDepts: ['CSE', 'AIML', 'ISE'],
@@ -351,8 +351,8 @@ async function seed() {
         mode: 'hybrid',
         stipend: 100000.00,
         openings: 2,
-        deadlineDays: 10,
-        startDays: 50,
+        deadlineDays: 120,
+        startDays: 170,
         durationWeeks: 10,
         minCgpa: 8.00,
         eligibleDepts: ['CSE', 'AIML'],
@@ -393,8 +393,8 @@ async function seed() {
         mode: 'remote',
         stipend: 85000.00,
         openings: 2,
-        deadlineDays: 20,
-        startDays: 70,
+        deadlineDays: 180,
+        startDays: 230,
         durationWeeks: 12,
         minCgpa: 7.00,
         eligibleDepts: ['CSE', 'AIML', 'ISE'],
@@ -414,7 +414,7 @@ async function seed() {
         mode: 'on-site',
         stipend: 75000.00,
         openings: 3,
-        deadlineDays: 5, // upcoming deadline within 7 days
+        deadlineDays: 6, // upcoming deadline within 7 days
         startDays: 40,
         durationWeeks: 12,
         minCgpa: 7.50,
@@ -487,18 +487,18 @@ async function seed() {
       VALUES ($1, $2, 'Interview', 94.50) RETURNING application_id
     `, [students['sumukh.student@pes.edu'].studentId, postings[0].postingId]);
 
-    // Schedule interview round 1 for Sumukh
-    const round1Date = new Date(Date.now() + 2 * 86400000);
-    const int1 = await client.query(`
-      INSERT INTO interview (application_id, round_no, scheduled_at, duration_min, mode, link_or_room, status)
-      VALUES ($1, 1, $2, 45, 'online', 'https://meet.google.com/xyz-pes-demo', 'scheduled')
-      RETURNING interview_id
-    `, [app1.rows[0].application_id, round1Date]);
-
-    await client.query(`
-      INSERT INTO interview_panelist (interview_id, recruiter_id)
-      VALUES ($1, $2)
-    `, [int1.rows[0].interview_id, recruiters['sarah.recruiter@google.com'].recruiterId]);
+    // Round 1 is done, round 2 is coming up
+    for (const [roundNo, days, status] of [[1, -3, 'completed'], [2, 14, 'scheduled']]) {
+      const interview = await client.query(`
+        INSERT INTO interview (application_id, round_no, scheduled_at, duration_min, mode, link_or_room, status)
+        VALUES ($1, $2, $3, 45, 'online', 'https://meet.google.com/xyz-pes-demo', $4)
+        RETURNING interview_id
+      `, [app1.rows[0].application_id, roundNo, new Date(Date.now() + days * 86400000), status]);
+      await client.query(`
+        INSERT INTO interview_panelist (interview_id, recruiter_id)
+        VALUES ($1, $2)
+      `, [interview.rows[0].interview_id, recruiters['sarah.recruiter@google.com'].recruiterId]);
+    }
 
     // 2. Aditi Rao -> Microsoft (Stage: Accepted, with Offer)
     const app2 = await client.query(`
@@ -525,7 +525,13 @@ async function seed() {
     await client.query(`
       INSERT INTO offer (application_id, stipend, start_date, expires_at, status)
       VALUES ($1, 100000.00, $2, $3, 'pending')
-    `, [app3.rows[0].application_id, new Date(Date.now() + 40 * 86400000), new Date(Date.now() + 6 * 86400000)]);
+    `, [app3.rows[0].application_id, new Date(Date.now() + 40 * 86400000), new Date(Date.now() + 30 * 86400000)]);
+
+    // Rohan also applied to Google, so accepting the Microsoft offer visibly withdraws this one
+    await client.query(`
+      INSERT INTO application (student_id, posting_id, current_stage, match_score)
+      VALUES ($1, $2, 'Applied', 64.00)
+    `, [students['rohan.sharma@pes.edu'].studentId, postings[0].postingId]);
 
     // 4. Karthik Nair -> Adobe (Stage: Shortlisted)
     await client.query(`
@@ -544,6 +550,35 @@ async function seed() {
       INSERT INTO application (student_id, posting_id, current_stage, match_score)
       VALUES ($1, $2, 'Shortlisted', 91.00)
     `, [students['meera.iyer@pes.edu'].studentId, postings[0].postingId]);
+
+    // Applications above are inserted at their final stage, so add the steps that led there
+    await client.query("UPDATE application SET applied_at = CURRENT_TIMESTAMP - INTERVAL '12 days'");
+    await client.query(`
+      WITH path AS (
+        SELECT a.application_id, s.user_id AS student_user, r.user_id AS recruiter_user, a.applied_at,
+               step.n, step.stage, lag(step.stage) OVER (PARTITION BY a.application_id ORDER BY step.n) AS previous
+        FROM application a
+        JOIN student s ON s.student_id = a.student_id
+        JOIN internship_posting p ON p.posting_id = a.posting_id
+        JOIN recruiter r ON r.recruiter_id = p.recruiter_id
+        CROSS JOIN LATERAL unnest(enum_range('Applied'::application_stage, a.current_stage)) WITH ORDINALITY AS step(stage, n)
+      ), events AS (
+        SELECT *, applied_at + (n - 1) * INTERVAL '2 days' AS happened_at,
+               CASE WHEN stage IN ('Applied', 'Accepted') THEN student_user ELSE recruiter_user END AS actor
+        FROM path
+      ), history AS (
+        INSERT INTO application_stage_history (application_id, from_stage, to_stage, changed_by, reason, changed_at)
+        SELECT application_id, previous, stage, actor,
+               CASE WHEN previous IS NULL THEN 'Candidate applied' ELSE 'Moved from ' || previous || ' to ' || stage END,
+               happened_at
+        FROM events ORDER BY happened_at, application_id
+      )
+      INSERT INTO audit_log (action, entity, entity_id, actor_id, details, created_at)
+      SELECT CASE WHEN previous IS NULL THEN 'APPLICATION_SUBMITTED' ELSE 'STAGE_CHANGED' END,
+             'application', application_id, actor,
+             json_build_object('from_stage', previous, 'to_stage', stage), happened_at
+      FROM events ORDER BY happened_at, application_id
+    `);
 
     // Refresh Materialized View
     await client.query('SELECT sp_refresh_skill_demand_mv();');
