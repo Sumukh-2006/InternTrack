@@ -125,6 +125,8 @@ npm test
 
 `npm run db:migrate` and `npm run db:seed` erase data, so both refuse to run on a remote database. To update a live one, use `node scripts/migrate.js --only=007_integrity_fixes.sql`, `npm run db:reembed` and `npm run db:seed:mongo`, which keep what is there.
 
+Before a live demo, `npm run demo:refresh` backs up the online databases to `~/InternTrack-backups` and resets them to fresh sample data. It reads `DATABASE_URL` and `MONGODB_URI` from `.env.live`, which is never committed.
+
 The suite covers database constraints, triggers, two students racing for one seat, vector search, MongoDB pipelines, login, and checks that one company can't touch another's data. It needs the databases running and seeded. See [`tests/`](tests) and the [recorded results](docs/12_testing_results.md).
 
 </details>
