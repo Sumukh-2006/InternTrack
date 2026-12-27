@@ -1,3 +1,5 @@
+-- Vectors in this file came from the project's first, keyword-based method.
+-- After loading it, run: npm run db:reembed
 -- ============================================================================
 -- InternTrack — Comprehensive Master DML Script (all_dml.sql)
 -- Course: Database Management Systems (UE22CS341AA / UE23CS351AA) — Level 3

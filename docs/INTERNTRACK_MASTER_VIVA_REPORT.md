@@ -535,7 +535,7 @@ The `lib/` directory contains all backend database drivers, security logic, math
 | **`lib/db.js`** | **PostgreSQL Connection Pool & Driver:** Creates and exports a pooled `pg.Pool` instance configured with maximum connection limits and idle timeouts. Exports `query(text, params)` helper with automated execution timing, `getClient()` for multi-step transactions, and `withTransaction(callback)` for atomic transaction execution with automatic `BEGIN`, `COMMIT`, and `ROLLBACK`. |
 | **`lib/mongo.js`** | **MongoDB Driver & Fallback Engine:** Manages a cached singleton `MongoClient` connection to MongoDB. Exports `getMongoDb()`, `getCollection(name)`, `initMongoIndexes()` (which establishes the 30-day TTL expiration index on notifications), and `closeMongoConnection()` for clean test shutdowns. Includes resilient fallback mock collections to prevent crashes during offline testing. |
 | **`lib/auth.js`** | **Authentication & RBAC Core:** Contains security routines: `hashPassword(password)` (bcrypt with 10 salt rounds), `verifyPassword(password, hash)`, `createToken(payload)` (signs JWT with 7-day expiration), `verifyToken(token)`, `getUserFromRequest(request)` (extracts user from either `Authorization: Bearer` header or HTTP-only cookies), and `requireAuth(request, allowedRoles)` (enforces strict role-based access control, throwing HTTP 401 or HTTP 403). |
-| **`lib/embeddings.js`** | **Dense Vector Mathematical Engine:** Generates 384-dimensional dense semantic vectors without external API calls using deterministic character-level n-gram hash projection. Normalizes vectors to unit length ($L_2$ norm, $\|v\| = 1.0$), computes cosine similarity ($u \cdot v$), and exports `vectorToSql(vector)` to serialize JavaScript Float32 arrays into PostgreSQL `vector` literal format (`'[0.12, 0.45, ...]'`). |
+| **`lib/embeddings.js`** | **Dense Vector Mathematical Engine:** Generates 384-number vectors with the pretrained `all-MiniLM-L6-v2` model, running in-process without external API calls. Normalizes vectors to unit length ($L_2$ norm, $\|v\| = 1.0$), computes cosine similarity ($u \cdot v$), and exports `vectorToSql(vector)` to serialize JavaScript Float32 arrays into PostgreSQL `vector` literal format (`'[0.12, 0.45, ...]'`). |
 | **`lib/aggregations.js`** | **MongoDB Aggregation Framework:** Exports 5 analytical aggregation pipelines: `getCompanyRatingAverages()` (averages peer star ratings by company), `getResumeSkillsFrequency()` (`$unwind` on student skills arrays), `getInterviewFeedbackAverages()` (groups dynamic rubric criteria), `getActivityHeatmap()` (groups application submissions by day of week and hour), and `getTopReviewTags()`. |
 
 ---
@@ -562,8 +562,8 @@ Contains all DDL, DML, indexing, and procedural SQL files:
 |---|---|
 | **`scripts/show_table.js`** | **SHOW CREATE TABLE Tool (Deliverable 6):** Connects to PostgreSQL and extracts both the detailed formatted `psql \d+` table specification and the exact reconstructed SQL `CREATE TABLE` DDL with constraints, sequences, triggers, and foreign keys for any given table argument. |
 | **`scripts/demo_triggers.js`** | **Trigger Demonstration Tool (Deliverable 9):** Runs automated live before-and-after tests proving that `trg_stage_history_immutable`, `trg_block_late_apply`, `trg_interview_clash`, and `trg_app_stage_audit` correctly execute and raise exceptions. |
-| **`scripts/master_test.js`** | **Master System Test Orchestrator:** Runs the entire 114-test suite in 4 sequential phases: Phase 1 (Standalone audit), Phase 2 (DB connectivity), Phase 3 (Core database tests), and Phase 4 (Live HTTP route tests). |
-| **`scripts/migrate.js`** | Connects to PostgreSQL via `DATABASE_URL` and executes migration files `001` to `005` and `007`. Refuses to drop tables on a remote database. |
+| **`scripts/master_test.js`** | **Master System Test Orchestrator:** Runs the entire 120-test suite in 4 sequential phases: Phase 1 (Standalone audit), Phase 2 (DB connectivity), Phase 3 (Core database tests), and Phase 4 (Live HTTP route tests). |
+| **`scripts/migrate.js`** | Connects to PostgreSQL via `DATABASE_URL` and executes migration files `001` to `005`, `007` and `008`. Refuses to drop tables on a remote database. |
 | **`scripts/seed.js`** | Wipes and resets the database with initial placement fixtures and initializes MongoDB collections and indexes. |
 
 ---
@@ -875,7 +875,7 @@ npm run db:demo-triggers
 
 ### Deliverable 10: Error-Free Next.js UI Execution
 - **Production Build:** `npm run build` succeeds cleanly across all 56 routes with zero compilation errors.
-- **Master Test Suite:** `npm run test:master` passes **114 / 114 tests**.
+- **Master Test Suite:** `npm run test:master` passes **120 / 120 tests**.
 - **Live Stress Test:** `node tests/live_stress_test.js` passes all 24 UI pages and 12 API endpoints with HTTP 200, executes full CRUD lifecycle, and verifies 20 parallel transactions with zero race conditions in 36ms.
 
 ---
@@ -971,7 +971,7 @@ Here is the exact item-by-item verification against the university grading sheet
 | **8. UI CRUD Verification** | End-to-end Create, Read, Update, Delete/Withdraw workflows verified | 24 UI pages, 12 REST API endpoints, full lifecycle from posting creation to offer acceptance. | Section 5 & Section 8 (Deliverable 8) |
 | **9. Advanced Queries & Triggers** | Stored procedures, functions, triggers demonstrated before and after | 4 live trigger demonstrations with exceptions and proofs; exact Next.js line number citations. | `npm run db:demo-triggers` <br> Section 8 (Deliverable 9) |
 | **10. Concurrency & High Load** | Multi-user race condition prevention under concurrent traffic | 20 parallel transactions stress tested in 36ms using `SELECT ... FOR UPDATE` with zero race conditions. | `node tests/live_stress_test.js` |
-| **11. Next.js Interface** | Clean production build, no runtime 500 errors, responsive UI | All Next.js routes compiled cleanly; 114 / 114 tests passing. | `npm run build` <br> `npm run test:master` |
+| **11. Next.js Interface** | Clean production build, no runtime 500 errors, responsive UI | All Next.js routes compiled cleanly; 120 / 120 tests passing. | `npm run build` <br> `npm run test:master` |
 
 ---
 
@@ -987,7 +987,7 @@ To guarantee the maximum score (Level 3 Distinction), follow this **3-minute ope
 >  
 > *Under high concurrency—such as dozens of students competing for the last available opening in the final seconds—our system uses **pessimistic row-level locking (`SELECT ... FOR UPDATE`)** inside stored procedure `sp_accept_offer`. This eliminates lost updates and guarantees that exactly one candidate is placed while all other active applications are automatically cascade-withdrawn per university policy.*  
 >  
-> *Our complete Next.js interface is running live on port 3000, supported by a master test suite of 114 automated tests with a 100% pass rate. We are prepared to demonstrate our DDL, DML, triggers before-and-after, concurrency stress tests, or any SQL query you wish to inspect."*
+> *Our complete Next.js interface is running live on port 3000, supported by a master test suite of 120 automated tests with a 100% pass rate. We are prepared to demonstrate our DDL, DML, triggers before-and-after, concurrency stress tests, or any SQL query you wish to inspect."*
 
 ---
 
@@ -996,7 +996,7 @@ To guarantee the maximum score (Level 3 Distinction), follow this **3-minute ope
 Keep these commands handy during the viva:
 
 ```bash
-# 1. Master system test (runs all 114 tests across standalone, DB, and HTTP suites)
+# 1. Master system test (runs all 120 tests across standalone, DB, and HTTP suites)
 npm run test:master
 
 # 2. Live UI routes, API endpoints, CRUD lifecycle & concurrency stress test

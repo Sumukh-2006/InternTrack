@@ -14,6 +14,7 @@ import {
 
 export default function RecommendationsPage() {
   const [recommendations, setRecommendations] = useState([]);
+  const [vectorsUnavailable, setVectorsUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [applyingId, setApplyingId] = useState(null);
   const [message, setMessage] = useState(null);
@@ -25,6 +26,7 @@ export default function RecommendationsPage() {
       .then((res) => res.json())
       .then((data) => {
         setRecommendations(data.recommendations || []);
+        setVectorsUnavailable(Boolean(data.vectorsUnavailable));
         setLoading(false);
       })
       .catch((err) => {
@@ -66,7 +68,7 @@ export default function RecommendationsPage() {
       <PageHeader
         eyebrow="Semantic Embedding Engine • pgvector HNSW"
         title="AI Recommendations"
-        subtitle="Matched by projecting your verified profile, projects, and skills into 384-dimensional vector space alongside job requirements"
+        subtitle="Ranked by how well your skills cover each role (60%) and how close your profile is in meaning to the posting (40%)"
         action={
           <div
             style={{
@@ -128,6 +130,12 @@ export default function RecommendationsPage() {
         </div>
       )}
 
+      {vectorsUnavailable && !loading && (
+        <p role="status" style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+          Matching by meaning is unavailable right now, so these roles are ranked by your skills only.
+        </p>
+      )}
+
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {[1, 2, 3].map((i) => (
@@ -138,7 +146,7 @@ export default function RecommendationsPage() {
         <EmptyState
           icon={<IconSparkles size={28} />}
           title="No recommendations currently available"
-          description="Update your resume and profile skills to generate personalized cosine similarity recommendations."
+          description="Update your resume and profile skills to get personalised recommendations."
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -352,7 +360,7 @@ export default function RecommendationsPage() {
                         marginTop: '3px',
                       }}
                     >
-                      Vector: {cosinePct}% • Skills: {Math.round(r.skill_score)}%
+                      {!vectorsUnavailable && `Meaning: ${cosinePct}% • `}Skills: {Math.round(r.skill_score)}%
                     </div>
                   </div>
 

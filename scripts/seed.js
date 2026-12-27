@@ -7,7 +7,8 @@ const { pool, withTransaction, isRemoteDb } = require('../lib/db');
 const { getMongoDb, initMongoIndexes } = require('../lib/mongo');
 const { seedMongo } = require('./seed_mongo');
 const { hashPassword } = require('../lib/auth');
-const { generateEmbedding, vectorToSql } = require('../lib/embeddings');
+const { generateEmbedding, studentText, postingText, vectorToSql } = require('../lib/embeddings');
+const MORE_POSTINGS = require('./data/postings');
 
 async function seed() {
   console.log('--- Starting InternTrack Database Seeding ---');
@@ -296,8 +297,7 @@ async function seed() {
       const userId = uRes.rows[0].user_id;
 
       // Compute profile vector embedding
-      const profileText = `${s.name} ${s.about} ${s.skills.map(sk => sk.name).join(' ')}`;
-      const profileVec = generateEmbedding(profileText);
+      const profileVec = await generateEmbedding(studentText({ about: s.about, skills: s.skills.map((sk) => sk.name).sort() }));
 
       const stRes = await client.query(
         `INSERT INTO student (user_id, dept_id, usn, full_name, year, cgpa, grad_year, phone, about, profile_embedding)
@@ -429,15 +429,14 @@ async function seed() {
     ];
 
     const postings = [];
-    for (const p of postingsData) {
+    for (const p of [...postingsData, ...MORE_POSTINGS]) {
       const rec = recruiters[p.recruiter];
       const now = new Date();
       const deadline = new Date(now.getTime() + p.deadlineDays * 86400000);
       const startDate = new Date(now.getTime() + p.startDays * 86400000);
 
       // Compute posting vector embedding
-      const postingText = `${p.title} ${p.description} ${p.location} ${p.skills.map(s => s.name).join(' ')}`;
-      const postingVec = generateEmbedding(postingText);
+      const postingVec = await generateEmbedding(postingText({ ...p, skills: p.skills.map((s) => s.name).sort() }));
 
       const postRes = await client.query(`
         INSERT INTO internship_posting (

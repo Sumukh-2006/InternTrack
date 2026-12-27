@@ -460,9 +460,9 @@ test('4.3 Idempotency Scenario C: Repeated acceptance request fails cleanly with
 // 5. VECTOR EMBEDDING & PGVECTOR SIMILARITY TESTS
 // ============================================================================
 test('5.1 pgvector: Cosine distance calculation with 384-dimensional vectors', async () => {
-  const v1 = generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
-  const v2 = generateEmbedding('Cloud backend engineer golang microservices');
-  const v3 = generateEmbedding('Frontend UI React Next.js CSS styling');
+  const v1 = await generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
+  const v2 = await generateEmbedding('Cloud backend engineer golang microservices');
+  const v3 = await generateEmbedding('Frontend UI React Next.js CSS styling');
 
   assert.equal(v1.length, 384);
   assert.equal(v2.length, 384);

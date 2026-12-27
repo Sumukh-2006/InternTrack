@@ -259,3 +259,110 @@ test('MongoDB down: reviews report 503, while the PostgreSQL dashboard still loa
   assert.equal(dashboard.status, 200);
   assert.equal(dashboard.body.notificationsUnavailable, true);
 });
+
+test('students can search postings by meaning, and filters still apply', async () => {
+  const student = await newStudent();
+  const find = async (params) => {
+    const res = await api(student.token, 'GET', `/api/student/postings?${new URLSearchParams(params)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.meaningUnavailable, false);
+    return res.body;
+  };
+
+  const games = await find({ q: 'I want to make video games', match: 'meaning' });
+  assert.match(games.postings[0].title, /Game Development/);
+  assert.ok(games.postings[0].similarity > 0.2);
+  assert.equal(games.closeMatch, true);
+
+  const remote = await find({ q: 'I want to make video games', match: 'meaning', mode: 'remote' });
+  assert.ok(remote.postings.length > 0);
+  assert.ok(remote.postings.every((p) => p.mode === 'remote'));
+
+  const unrelated = await find({ q: 'chocolate cake recipe', match: 'meaning' });
+  assert.equal(unrelated.closeMatch, false);
+  assert.ok(unrelated.postings.length <= 3);
+
+  const exact = await find({ q: 'I want to make video games' });
+  assert.equal(exact.postings.length, 0);
+});
+
+test('a new student gets a vector once they describe themselves, and recommendations follow it', async () => {
+  const student = await newStudent();
+  const top = async () => (await api(student.token, 'GET', '/api/student/recommendations')).body.recommendations;
+  assert.ok((await top()).length > 0, 'an empty profile still gets recommendations');
+
+  const saved = await api(student.token, 'PUT', '/api/student/profile', { about: 'I love designing games and physics engines', skills: [] });
+  assert.equal(saved.status, 200);
+  const row = await query('SELECT vector_dims(profile_embedding) AS dims FROM student WHERE student_id = $1', [student.studentId]);
+  assert.equal(row.rows[0].dims, 384);
+  assert.match((await top())[0].title, /Game Development/);
+});
+
+test('model down: saving still works, search falls back, and vectors are repaired afterwards', async () => {
+  const port = 3008;
+  const down = `http://localhost:${port}`;
+  await startServer(port, { EMBEDDING_MODEL_DIR: '/nonexistent' });
+  const [student, recruiter] = [await newStudent(), await newRecruiter()];
+  const studentRow = async () => (await query('SELECT embedding_stale AS stale, profile_embedding IS NOT NULL AS has FROM student WHERE student_id = $1', [student.studentId])).rows[0];
+
+  const profile = await api(student.token, 'PUT', '/api/student/profile', { about: 'Studies volcanoes and lava', skills: [] }, down);
+  assert.equal(profile.status, 200);
+  assert.equal(profile.body.matchingUpdated, false);
+  assert.deepEqual(await studentRow(), { stale: true, has: false });
+
+  const posting = await api(recruiter.token, 'POST', '/api/recruiter/postings', {
+    title: 'Volcanology Intern', description: 'Measure lava flow and predict eruptions', openings: 1, minCgpa: 0,
+    deadline: new Date(Date.now() + 10 * DAY_MS), startDate: new Date(Date.now() + 40 * DAY_MS),
+  }, down);
+  assert.equal(posting.status, 201);
+
+  const registered = await api(null, 'POST', '/api/auth/register', {
+    email: `${uid()}@example.com`, password: 'password123', role: 'student', usn: uid(), fullName: 'New Student', deptId: 1, cgpa: 8, about: 'Backend',
+  }, down);
+  assert.ok([200, 201].includes(registered.status));
+
+  const resume = await api(student.token, 'POST', '/api/student/resume', { rawText: 'Python' }, down);
+  assert.equal(resume.status, 200);
+
+  const words = await api(student.token, 'GET', '/api/student/postings?match=meaning&q=volcanology', undefined, down);
+  assert.equal(words.body.meaningUnavailable, true);
+  assert.equal(words.body.postings[0].posting_id, posting.body.postingId);
+  assert.equal((await api(student.token, 'GET', '/api/student/recommendations', undefined, down)).status, 200);
+
+  // The main server has a working model: one search repairs what was postponed
+  await api(student.token, 'GET', '/api/student/postings?match=meaning&q=anything');
+  assert.deepEqual(await studentRow(), { stale: false, has: true });
+  const found = await api(student.token, 'GET', `/api/student/postings?${new URLSearchParams({ match: 'meaning', q: 'mountains that explode' })}`);
+  assert.equal(found.body.postings[0].posting_id, posting.body.postingId);
+});
+
+test('vector queries down: recommendations rank by skills and search uses exact words', async () => {
+  // A role that may not run pgvector's distance function makes every <=> query fail
+  const role = uid();
+  const fn = 'cosine_distance(vector, vector)';
+  await query(`CREATE ROLE ${role} LOGIN PASSWORD 'test'`);
+  await query(`GRANT ALL ON ALL TABLES IN SCHEMA public TO ${role}`);
+  await query(`REVOKE EXECUTE ON FUNCTION ${fn} FROM PUBLIC`);
+  try {
+    const url = new URL(process.env.DATABASE_URL);
+    url.username = role;
+    url.password = 'test';
+    const port = 3009;
+    const base = `http://localhost:${port}`;
+    await startServer(port, { DATABASE_URL: url.href });
+    const demo = (await query("SELECT user_id FROM app_user WHERE email = 'sumukh.student@pes.edu'")).rows[0];
+    const token = createToken({ userId: demo.user_id, email: 'sumukh.student@pes.edu', role: 'student' });
+
+    const recs = await api(token, 'GET', '/api/student/recommendations', undefined, base);
+    assert.equal(recs.status, 200);
+    assert.equal(recs.body.vectorsUnavailable, true);
+    assert.ok(recs.body.recommendations.length > 0);
+    assert.ok(recs.body.recommendations.every((r) => r.semantic_similarity === null && Number(r.hybrid_score) === Number(r.skill_score)));
+
+    const search = await api(token, 'GET', '/api/student/postings?match=meaning&q=firewall', undefined, base);
+    assert.equal(search.body.meaningUnavailable, true);
+    assert.match(search.body.postings[0].title, /Network Security/);
+  } finally {
+    await query(`GRANT EXECUTE ON FUNCTION ${fn} TO PUBLIC`);
+  }
+});

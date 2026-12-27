@@ -110,7 +110,7 @@ export async function GET(request, { params }) {
       JOIN department d ON s.dept_id = d.dept_id
       JOIN internship_posting p ON a.posting_id = p.posting_id
       WHERE ${conditions.join(' AND ')}
-      ORDER BY a.match_score DESC, vector_similarity DESC;
+      ORDER BY a.match_score DESC, vector_similarity DESC NULLS LAST;
     `;
 
     const res = await query(sql, queryParams);

@@ -186,9 +186,15 @@ async function getReviewTagsCloud() {
 
 ## 3. High-Dimensional pgvector Semantic Retrieval
 
-### 3.1 384-Dimensional Dense Vector Formulation
-InternTrack generates normalized 384-dimensional dense vectors using a deterministic domain keyword projection in `lib/embeddings.js`. Profiles and job descriptions are converted into continuous vectors capturing semantic concepts across technical clusters (Backend/Systems, Frontend/Web, AI/ML, Mobile/Hardware) with SHA-256 dispersion for out-of-vocabulary terms and $L_2$ Euclidean normalization ($\| \mathbf{v} \|_2 = 1.0$):
-- "Distributed systems, Raft consensus, Go" $\approx$ "Backend infrastructure, microservices, gRPC"
+### 3.1 Embedding Model
+Vectors come from `all-MiniLM-L6-v2`, a pretrained sentence embedding model with 384 outputs. `lib/embeddings.js` runs its 8-bit ONNX version inside the Node.js process, then averages the word vectors and scales the result to length 1. `scripts/download_model.js` pins the exact model version and checks every file's SHA-256.
+
+- **Posting text:** title, skills, description. **Student text:** skills, description. Student names are excluded because they say nothing about fit and could bias matches.
+- The model reads about 200 words, so the most important text comes first.
+- Text with nothing to describe is stored as `NULL`, not as a made-up vector.
+- After changing the model, run `npm run db:reembed`: vectors from different models cannot be compared.
+
+`lib/keyword_embeddings.js` keeps the project's first method (keyword clusters and hashing) only as a baseline.
 
 ### 3.2 Hierarchical Navigable Small World (HNSW) Indexing
 Rather than computing brute-force linear scans ($O(N)$), PostgreSQL constructs multi-layer proximity graphs:
@@ -206,41 +212,56 @@ WITH (m = 16, ef_construction = 64);
 ```
 - `m = 16`: Number of bidirectional links established per vector node.
 - `ef_construction = 64`: Search depth during index graph creation.
-- Result: Sub-15ms nearest-neighbor queries on datasets with tens of thousands of postings.
+
+Measured locally with `npm run bench:vectors` (20,000 synthetic vectors, 10 nearest, median of 50 searches):
+
+| Method | Time | Exact results found |
+|---|---|---|
+| No index | 10.2 ms | 100% |
+| HNSW, `ef_search = 40` (default) | 1.1 ms | 97% |
+| HNSW, `ef_search = 100` | 1.2 ms | 100% |
+
+With only a few dozen postings PostgreSQL may skip the index, because reading every row is just as fast.
 
 ---
 
-### 3.3 Hybrid Recommendation SQL Query
-InternTrack pairs vector distance with relational pre-filtering and domain skill matching:
+### 3.3 Recommendations: Retrieve, Then Re-rank
+1. **Retrieve** the 100 eligible postings closest to the student's vector (`lib/search.js`). `hnsw.iterative_scan` (pgvector 0.8+) keeps reading the index until enough rows pass the filters.
+2. **Re-rank** them with the hybrid score:
 
-$$\text{Hybrid Score} = 0.60 \times \text{fn\_match\_score}(\text{student}, \text{posting}) + 0.40 \times \left( (1 - (\mathbf{p} \Leftrightarrow \mathbf{s})) \times 100 \right)$$
+$$\text{Hybrid Score} = 0.60 \times \text{fn\_match\_score} + 0.40 \times \max(0, \text{cosine similarity}) \times 100$$
 
 ```sql
-SELECT 
-  p.posting_id,
-  p.title,
-  c.name AS company_name,
-  p.location,
-  p.min_cgpa,
-  p.deadline,
-  ROUND((1 - (p.embedding <=> s.profile_embedding))::NUMERIC, 4) AS semantic_similarity,
-  fn_match_score(s.student_id, p.posting_id) AS skill_score,
-  ROUND(
-    ((0.6 * fn_match_score(s.student_id, p.posting_id)) + 
-    (0.4 * ((1 - (p.embedding <=> s.profile_embedding)) * 100)))::NUMERIC,
-    2
-  ) AS hybrid_score
+SET LOCAL hnsw.iterative_scan = strict_order;
+SELECT p.posting_id, 1 - (p.embedding <=> $3::vector) AS similarity
 FROM internship_posting p
-JOIN company c ON p.company_id = c.company_id
-CROSS JOIN student s
-WHERE s.student_id = $1
-  AND p.status = 'open'
-  AND p.deadline >= CURRENT_TIMESTAMP
-  AND s.cgpa >= p.min_cgpa
-  AND EXISTS (
-    SELECT 1 FROM posting_eligible_dept ped
-    WHERE ped.posting_id = p.posting_id AND ped.dept_id = s.dept_id
-  )
-ORDER BY hybrid_score DESC
-LIMIT 10;
+WHERE p.embedding IS NOT NULL
+  AND p.status = 'open' AND p.deadline > CURRENT_TIMESTAMP AND p.filled < p.openings
+  AND p.min_cgpa <= $1
+  AND (no department limit, or the student's department $2 is allowed)
+ORDER BY p.embedding <=> $3::vector
+LIMIT 100;
 ```
+
+### 3.4 Search by Meaning
+A search runs two queries: nearest vectors and full-text search. Reciprocal rank fusion merges them, scoring each posting $\sum 1 / (60 + \text{rank})$, so exact terms and meaning both count without comparing unrelated scores. The best 10 are shown. If nothing reaches a similarity of 0.2 and no words match, the page says there is no close match and shows the 3 nearest roles.
+
+`npm run eval:search` compares the methods on 30 searches written for this project (8 using the posting's words, 22 using different words):
+
+| Method | Different words: right posting first | In top 5 |
+|---|---|---|
+| Exact words (every word must match) | 1 / 22 | 1 / 22 |
+| Old keyword vectors | 2 / 22 | 9 / 22 |
+| MiniLM vectors | 20 / 22 | 21 / 22 |
+| MiniLM + exact words (app) | 20 / 22 | 21 / 22 |
+
+All four methods scored 8 / 8 when the search used the posting's own words. One search still fails: "keeping websites from going down at night" does not find the Site Reliability role.
+
+### 3.5 When the AI Part Fails
+| Failure | Behaviour |
+|---|---|
+| Model cannot load | Search uses exact words and says so. Profiles, resumes, registrations and postings still save; the row is marked `embedding_stale` (migration `008`). |
+| Model works again | The next search by meaning rebuilds up to 20 marked students and 20 postings. `FOR UPDATE SKIP LOCKED` lets several requests share the work. |
+| Vector queries fail | Search uses exact words. Recommendations rank by skills alone and say so. |
+
+"Similar candidates" has no substitute and shows an error if vector queries fail. PostgreSQL itself is still required. `tests/workflow_fixes.test.js` checks both outages.

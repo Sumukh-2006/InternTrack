@@ -19,7 +19,7 @@
 | **High-Dimensional Vector Search** | Native vector embeddings, HNSW cosine index, hybrid semantic scoring. | pgvector extension with 384-dimensional dense vectors, HNSW index (`m=16, ef_construction=64`), cosine distance (`<=>`), hybrid ranking formula. | **100% Satisfied** |
 | **Fullstack Web Application** | Functional role-based UI (Student, Recruiter, Admin) with state management. | Next.js App Router with 20 pages, 32 API routes, a light editorial design, and 1-click evaluator demo role switchers. | **100% Satisfied** |
 | **Security & Authentication** | RBAC, password security, HTTP-only cookie sessions. | Bcrypt hashing, JWT token verification, role checks in every protected route handler. Verified in Test Suite 7.1–7.2. | **100% Satisfied** |
-| **Automated Testing Suite** | End-to-end automated testing validating all database and application invariants. | 114 tests across four suites, all passing (`npm test`). | **100% Satisfied** |
+| **Automated Testing Suite** | End-to-end automated testing validating all database and application invariants. | 120 tests across four suites, all passing (`npm test`). | **100% Satisfied** |
 | **Academic Documentation** | Formal report with objectives, ER diagrams, data dictionary, queries, viva guide. | Comprehensive documentation in `docs/` including `COMPLETE_EXECUTION_GUIDE.md` and `VIVA_EVALUATION_GUIDE.md`. | **100% Satisfied** |
 
 ---
@@ -29,7 +29,7 @@
 1. **Dual-Database Distributed Transactions:**
    - PostgreSQL and MongoDB run as separate database engines without a Two-Phase Commit (2PC) coordinator. To maintain operational simplicity and low latency, business-critical ACID operations (offers, applications, student statuses) are isolated strictly to PostgreSQL, while MongoDB stores auxiliary semi-structured documents. If a job description cannot be saved to MongoDB, the posting is rolled back. A failed notification is logged and does not undo an interview or offer.
 2. **Local Vector Embedding Latency:**
-   - For offline evaluation without requiring external OpenAI/HuggingFace API keys or internet access, InternTrack utilizes a deterministic keyword-hash vector generator projecting strings into dense 384-dimensional embeddings matching the `all-MiniLM-L6-v2` dimensionality. In a cloud production environment, this can be swapped with a live sentence-transformers microservice.
+   - `all-MiniLM-L6-v2` runs inside the app, so no API key or outside service is needed. The first request on a new server instance also loads the model (a search took about 1.5 seconds in total on Vercel, then 0.3 to 0.6 seconds). The model is small and reads mainly English, so long or non-English text is matched less well.
 3. **Database Notification Overhead:**
    - While notifications are pushed immediately and auto-purged by MongoDB's TTL index, real-time push to the browser happens when a page loads, not through polling or WebSockets.
 

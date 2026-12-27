@@ -4,7 +4,7 @@ const { query, withTransaction } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
 const { getApprovedRecruiter } = require('../../../../lib/recruiter');
 const { getPolicyDefaults } = require('../../../../lib/policies');
-const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
+const { savePostingEmbedding } = require('../../../../lib/embedding_store');
 const { getMongoDb } = require('../../../../lib/mongo');
 
 export const dynamic = 'force-dynamic';
@@ -97,11 +97,6 @@ export async function POST(request) {
       );
     }
 
-    // Generate 384-dimensional dense semantic embedding for pgvector
-    const skillText = Array.isArray(skills) ? skills.map(s => s.name || s).join(' ') : '';
-    const fullText = `${title} ${description} ${location || ''} ${skillText}`;
-    const embedding = generateEmbedding(fullText);
-
     const cgpaCutoff = minCgpa === undefined || minCgpa === ''
       ? (await getPolicyDefaults()).minCgpa
       : parseFloat(minCgpa) || 0;
@@ -114,9 +109,9 @@ export async function POST(request) {
         INSERT INTO internship_posting (
           company_id, recruiter_id, title, description, location, mode,
           stipend, openings, filled, deadline, start_date, duration_weeks,
-          min_cgpa, status, embedding
+          min_cgpa, status
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, 0, $9, $10, $11, $12, 'open', $13::vector
+          $1, $2, $3, $4, $5, $6, $7, $8, 0, $9, $10, $11, $12, 'open'
         ) RETURNING posting_id;
       `, [
         companyId,
@@ -130,8 +125,7 @@ export async function POST(request) {
         new Date(deadline),
         new Date(startDate),
         parseInt(durationWeeks) || 12,
-        cgpaCutoff,
-        vectorToSql(embedding)
+        cgpaCutoff
       ]);
 
       newPostingId = postRes.rows[0].posting_id;
@@ -159,13 +153,16 @@ export async function POST(request) {
         }
       }
 
-      // 4. Audit log
+      // 4. Vector for matching, from the rows just saved
+      const matchingReady = await savePostingEmbedding(client, newPostingId);
+
+      // 5. Audit log
       await client.query(`
         INSERT INTO audit_log (action, entity, entity_id, actor_id, details)
         VALUES ('POSTING_CREATED', 'internship_posting', $1, $2, $3)
-      `, [newPostingId, user.userId, JSON.stringify({ title, companyId, openings })]);
+      `, [newPostingId, user.userId, JSON.stringify({ title, companyId, openings, matchingReady })]);
 
-      // 5. Save the JD in MongoDB last: if this fails, the PostgreSQL rows roll back too
+      // 6. Save the JD in MongoDB last: if this fails, the PostgreSQL rows roll back too
       const mongoDb = await getMongoDb();
       await mongoDb.collection('posting_documents').insertOne({
         posting_id: newPostingId,
@@ -177,7 +174,7 @@ export async function POST(request) {
     });
 
     return NextResponse.json({
-      message: 'Internship posting created successfully with pgvector embedding and MongoDB JD document',
+      message: 'Internship posting created successfully',
       postingId: newPostingId,
     }, { status: 201 });
   } catch (err) {

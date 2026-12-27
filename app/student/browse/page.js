@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PageHeader from '../../../components/PageHeader';
 import StatusBadge from '../../../components/StatusBadge';
 import EmptyState from '../../../components/EmptyState';
@@ -19,6 +19,9 @@ export default function BrowsePostingsPage() {
   const [postings, setPostings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [match, setMatch] = useState('meaning');
+  const [notice, setNotice] = useState(null);
+  const latestRequest = useRef(0);
   const [mode, setMode] = useState('');
   const [minStipend, setMinStipend] = useState('');
   const [sort, setSort] = useState('deadline_asc');
@@ -27,9 +30,11 @@ export default function BrowsePostingsPage() {
   const [error, setError] = useState(null);
 
   const fetchPostings = () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     const params = new URLSearchParams();
     if (search) params.append('q', search);
+    if (search && match === 'meaning') params.append('match', 'meaning');
     if (mode) params.append('mode', mode);
     if (minStipend) params.append('minStipend', minStipend);
     if (sort) params.append('sort', sort);
@@ -37,7 +42,11 @@ export default function BrowsePostingsPage() {
     fetch(`/api/student/postings?${params.toString()}`)
       .then((res) => res.json())
       .then((data) => {
+        if (requestId !== latestRequest.current) return; // a newer search has started
         setPostings(data.postings || []);
+        if (data.meaningUnavailable) setNotice('Search by meaning is unavailable right now, so these results match your exact words.');
+        else if (data.closeMatch === false && data.postings?.length) setNotice('No close matches. These are the nearest roles we have.');
+        else setNotice(null);
         setLoading(false);
       })
       .catch((err) => {
@@ -49,9 +58,9 @@ export default function BrowsePostingsPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchPostings();
-    }, 250);
+    }, search && match === 'meaning' ? 450 : 250);
     return () => clearTimeout(timer);
-  }, [search, mode, minStipend, sort]);
+  }, [search, match, mode, minStipend, sort]);
 
   const handleApply = async (postingId) => {
     try {
@@ -82,7 +91,7 @@ export default function BrowsePostingsPage() {
       <PageHeader
         eyebrow="Placement Drive • Verified Openings"
         title="Browse Internship Postings"
-        subtitle="Search roles across top companies with full-text search and real-time eligibility checks"
+        subtitle="Search roles across top companies by describing the work you want, with real-time eligibility checks"
         action={
           <div
             style={{
@@ -150,13 +159,25 @@ export default function BrowsePostingsPage() {
           }}
         >
           <div style={{ gridColumn: 'span 2' }}>
-            <label className="form-label">Full-Text Search (tsvector)</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
+              <label className="form-label" htmlFor="posting-search">Search</label>
+              <div role="radiogroup" aria-label="Match by" style={{ display: 'flex', gap: '14px' }}>
+                {[['meaning', 'By meaning'], ['words', 'Exact words']].map(([value, label]) => (
+                  <label key={value} style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--ink-muted)', cursor: 'pointer' }}>
+                    <input type="radio" name="match" value={value} checked={match === value} onChange={() => setMatch(value)} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
             <div style={{ position: 'relative' }}>
               <input
+                id="posting-search"
                 type="text"
+                maxLength={500}
                 className="form-input"
                 style={{ width: '100%', paddingLeft: '36px' }}
-                placeholder="Search title, keywords (e.g. distributed, cloud, react)..."
+                placeholder={match === 'meaning' ? 'Describe the work, e.g. building servers that handle lots of traffic' : 'Search words in the posting, e.g. distributed, cloud, react'}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -197,7 +218,14 @@ export default function BrowsePostingsPage() {
 
           <div>
             <label className="form-label">Sort Order</label>
-            <select className="form-select" style={{ width: '100%' }} value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select
+              className="form-select"
+              style={{ width: '100%' }}
+              value={search && match === 'meaning' ? 'relevance' : sort}
+              disabled={Boolean(search && match === 'meaning')}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              {search && match === 'meaning' && <option value="relevance">Best Match</option>}
               <option value="deadline_asc">Closing Soon</option>
               <option value="stipend_desc">Highest Stipend</option>
               <option value="cgpa_asc">Lowest Cutoff CGPA</option>
@@ -206,6 +234,10 @@ export default function BrowsePostingsPage() {
           </div>
         </div>
       </div>
+
+      {notice && !loading && (
+        <p role="status" style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-muted)' }}>{notice}</p>
+      )}
 
       {/* Postings Stream */}
       {loading ? (

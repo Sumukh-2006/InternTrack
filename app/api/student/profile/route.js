@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 const { query, withTransaction } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
-const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
+const { saveStudentEmbedding } = require('../../../../lib/embedding_store');
 const { getMongoDb } = require('../../../../lib/mongo');
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +73,7 @@ export async function PUT(request) {
     const stRes = await query('SELECT student_id, full_name, cgpa, dept_id FROM student WHERE user_id = $1', [user.userId]);
     const student = stRes.rows[0];
 
+    let matchingUpdated;
     await withTransaction(async (client) => {
       // 1. Update basic fields
       await client.query(
@@ -96,21 +97,13 @@ export async function PUT(request) {
       }
 
       // 3. Recompute profile vector embedding
-      const currentSkills = await client.query(
-        `SELECT sk.name FROM student_skill ss JOIN skill sk ON ss.skill_id = sk.skill_id WHERE ss.student_id = $1`,
-        [student.student_id]
-      );
-      const skillNames = currentSkills.rows.map(r => r.name).join(' ');
-      const profileText = `${student.full_name} ${about || ''} ${skillNames}`;
-      const newEmbedding = generateEmbedding(profileText);
-
-      await client.query(
-        `UPDATE student SET profile_embedding = $1::vector WHERE student_id = $2`,
-        [vectorToSql(newEmbedding), student.student_id]
-      );
+      matchingUpdated = await saveStudentEmbedding(client, student.student_id);
     });
 
-    return NextResponse.json({ message: 'Profile and vector embedding updated successfully' });
+    return NextResponse.json({
+      message: matchingUpdated ? 'Profile and matches updated' : 'Profile saved. Your matches will update shortly.',
+      matchingUpdated,
+    });
   } catch (err) {
     console.error('Update profile error:', err);
     return NextResponse.json({ error: err.message }, { status: err.status || 500 });

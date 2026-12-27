@@ -3,7 +3,7 @@
 **Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Test Harness:** Node.js Native Test Runner (`npm test`)  
-**Status:** **114 / 114 PASSED** (27 December 2026)  
+**Status:** **120 / 120 PASSED** (27 December 2026)  
 
 ---
 
@@ -11,10 +11,10 @@
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `tests/standalone_audit.test.js` | 63 | Login, embeddings, skill matching, file and SQL structure (no database needed) |
+| `tests/standalone_audit.test.js` | 65 | Login, embeddings, skill matching, file and SQL structure (no database needed) |
 | `tests/interntrack.test.js` | 27 | Constraints, triggers, procedures, concurrency, pgvector, MongoDB pipelines |
 | `tests/http_routes.test.js` | 13 | Input checks and company boundaries over HTTP |
-| `tests/workflow_fixes.test.js` | 11 | Withdrawal, posting skills, offer rules and expiry, recruiter approval, policies, MongoDB outage |
+| `tests/workflow_fixes.test.js` | 15 | Search by meaning, model and vector outages, withdrawal, posting skills, offer rules and expiry, recruiter approval, policies, MongoDB outage |
 
 ---
 
