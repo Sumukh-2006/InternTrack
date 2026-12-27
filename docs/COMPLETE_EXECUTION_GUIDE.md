@@ -4,7 +4,7 @@
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Candidate:** Sumukh Shandilya | Semester V B.Tech CSE  
 **Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
-**Target Stack:** PostgreSQL 16 (pgvector, pg_trgm), MongoDB 7.0, Next.js 14 App Router (Node.js 20+)
+**Target Stack:** PostgreSQL 16 (pgvector, pg_trgm), MongoDB 7.0, Next.js 16 App Router (Node.js 22.24+)
 
 ---
 
@@ -14,7 +14,7 @@ InternTrack is an enterprise-grade university placement platform designed to man
 
 ```
                               ┌─────────────────────────────────────────┐
-                              │     Next.js 14 App Router Interface     │
+                              │     Next.js 16 App Router Interface     │
                               │     (Port 3000 — Student/Recruiter/Admin)│
                               └────────────────────┬────────────────────┘
                                                    │

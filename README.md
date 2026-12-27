@@ -9,7 +9,7 @@
 
 **[Live demo](https://dbms-mini-project-sand.vercel.app)** &nbsp;·&nbsp; **[Watch the video](#watch-it-in-under-a-minute)** &nbsp;·&nbsp; **[Vector search](#vector-search-find-roles-by-meaning)** &nbsp;·&nbsp; **[Run it locally](#run-it-locally)** &nbsp;·&nbsp; **[Read the docs](#dig-deeper)**
 
-<img src="https://img.shields.io/badge/Next.js_14-0a0a0a?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 14">
+<img src="https://img.shields.io/badge/Next.js_16-0a0a0a?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16">
 <img src="https://img.shields.io/badge/PostgreSQL_16-3b6b8f?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
 <img src="https://img.shields.io/badge/pgvector-3b6b8f?style=flat-square" alt="pgvector">
 <img src="https://img.shields.io/badge/AI_embeddings-MiniLM-d92d20?style=flat-square" alt="AI embeddings: MiniLM">
@@ -134,7 +134,7 @@ All people and postings in the demo are sample data.
 
 ## Run it locally
 
-You need Node.js 22+ and Docker.
+You need Node.js 22.24+ and Docker.
 
 ```bash
 git clone https://github.com/Sumukh-2006/InternTrack.git
