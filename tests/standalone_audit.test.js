@@ -28,7 +28,7 @@ process.env.JWT_SECRET = 'test-secret-key-for-standalone-audit';
 process.env.COOKIE_NAME = 'interntrack_session';
 
 const { hashPassword, verifyPassword, createToken, verifyToken, getUserFromRequest, requireAuth, COOKIE_NAME } = require('../lib/auth');
-const { generateEmbedding, vectorToSql, cosineSimilarity } = require('../lib/embeddings');
+const { generateEmbedding, studentText, vectorToSql, cosineSimilarity } = require('../lib/embeddings');
 
 // ============================================================================
 // 1. AUTH: PASSWORD HASHING & VERIFICATION (bcrypt)
@@ -273,30 +273,30 @@ test('4.6 RBAC: Empty allowedRoles allows any authenticated user', () => {
 // ============================================================================
 // 5. EMBEDDINGS: 384-DIMENSIONAL VECTOR GENERATION
 // ============================================================================
-test('5.1 Embeddings: Generates exactly 384-dimensional vector', () => {
-  const vec = generateEmbedding('Backend distributed systems PostgreSQL');
+test('5.1 Embeddings: Generates exactly 384-dimensional vector', async () => {
+  const vec = await generateEmbedding('Backend distributed systems PostgreSQL');
   assert.equal(vec.length, 384, 'Vector dimension must be exactly 384');
 });
 
-test('5.2 Embeddings: Vector is L2-normalized (unit length)', () => {
-  const vec = generateEmbedding('Machine Learning PyTorch NLP transformers');
+test('5.2 Embeddings: Vector is L2-normalized (unit length)', async () => {
+  const vec = await generateEmbedding('Machine Learning PyTorch NLP transformers');
   let sumSq = 0;
   for (const v of vec) sumSq += v * v;
   const norm = Math.sqrt(sumSq);
   assert.ok(Math.abs(norm - 1.0) < 0.001, `L2 norm must be ~1.0, got ${norm}`);
 });
 
-test('5.3 Embeddings: Deterministic — same text produces identical vector', () => {
-  const v1 = generateEmbedding('Kubernetes Docker cloud microservices');
-  const v2 = generateEmbedding('Kubernetes Docker cloud microservices');
+test('5.3 Embeddings: Deterministic — same text produces identical vector', async () => {
+  const v1 = await generateEmbedding('Kubernetes Docker cloud microservices');
+  const v2 = await generateEmbedding('Kubernetes Docker cloud microservices');
   for (let i = 0; i < 384; i++) {
     assert.equal(v1[i], v2[i], `Dimension ${i} must be identical for same input`);
   }
 });
 
-test('5.4 Embeddings: Different texts produce different vectors', () => {
-  const v1 = generateEmbedding('Backend systems PostgreSQL');
-  const v2 = generateEmbedding('Frontend React CSS design');
+test('5.4 Embeddings: Different texts produce different vectors', async () => {
+  const v1 = await generateEmbedding('Backend systems PostgreSQL');
+  const v2 = await generateEmbedding('Frontend React CSS design');
   let same = true;
   for (let i = 0; i < 384; i++) {
     if (v1[i] !== v2[i]) { same = false; break; }
@@ -307,30 +307,30 @@ test('5.4 Embeddings: Different texts produce different vectors', () => {
 // ============================================================================
 // 6. EMBEDDINGS: COSINE SIMILARITY & SEMANTIC CLUSTERS
 // ============================================================================
-test('6.1 Embeddings: Cosine similarity of identical vectors = 1.0', () => {
-  const v = generateEmbedding('PostgreSQL database backend');
+test('6.1 Embeddings: Cosine similarity of identical vectors = 1.0', async () => {
+  const v = await generateEmbedding('PostgreSQL database backend');
   const sim = cosineSimilarity(v, v);
   assert.ok(Math.abs(sim - 1.0) < 0.0001, `Self-similarity must be ~1.0, got ${sim}`);
 });
 
-test('6.2 Embeddings: Related backend terms have HIGH similarity', () => {
-  const v1 = generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
-  const v2 = generateEmbedding('Cloud backend engineer golang microservices');
+test('6.2 Embeddings: Related backend terms have HIGH similarity', async () => {
+  const v1 = await generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
+  const v2 = await generateEmbedding('Cloud backend engineer golang microservices');
   const sim = cosineSimilarity(v1, v2);
   assert.ok(sim > 0.3, `Related backend terms must have high similarity, got ${sim}`);
 });
 
-test('6.3 Embeddings: Unrelated domains have LOW similarity', () => {
-  const backend = generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
-  const frontend = generateEmbedding('Frontend UI React Next.js CSS styling');
+test('6.3 Embeddings: Unrelated domains have LOW similarity', async () => {
+  const backend = await generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
+  const frontend = await generateEmbedding('Frontend UI React Next.js CSS styling');
   const sim = cosineSimilarity(backend, frontend);
   assert.ok(sim < 0.5, `Cross-domain terms must have low similarity, got ${sim}`);
 });
 
-test('6.4 Embeddings: Same-domain similarity > cross-domain similarity', () => {
-  const v1 = generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
-  const v2 = generateEmbedding('Cloud backend engineer golang microservices');
-  const v3 = generateEmbedding('Frontend UI React Next.js CSS styling');
+test('6.4 Embeddings: Same-domain similarity > cross-domain similarity', async () => {
+  const v1 = await generateEmbedding('Distributed Systems Go Kubernetes PostgreSQL Backend');
+  const v2 = await generateEmbedding('Cloud backend engineer golang microservices');
+  const v3 = await generateEmbedding('Frontend UI React Next.js CSS styling');
 
   const simHigh = cosineSimilarity(v1, v2);
   const simLow = cosineSimilarity(v1, v3);
@@ -338,10 +338,10 @@ test('6.4 Embeddings: Same-domain similarity > cross-domain similarity', () => {
     `Same-domain similarity (${simHigh.toFixed(4)}) must > cross-domain (${simLow.toFixed(4)})`);
 });
 
-test('6.5 Embeddings: AI/ML cluster separation from Backend cluster', () => {
-  const ai = generateEmbedding('Machine learning PyTorch deep learning NLP transformers');
-  const backend = generateEmbedding('PostgreSQL database backend distributed systems');
-  const ai2 = generateEmbedding('AI neural networks tensorflow computer vision');
+test('6.5 Embeddings: AI/ML cluster separation from Backend cluster', async () => {
+  const ai = await generateEmbedding('Machine learning PyTorch deep learning NLP transformers');
+  const backend = await generateEmbedding('PostgreSQL database backend distributed systems');
+  const ai2 = await generateEmbedding('AI neural networks tensorflow computer vision');
   
   const aiToAi = cosineSimilarity(ai, ai2);
   const aiToBackend = cosineSimilarity(ai, backend);
@@ -349,10 +349,10 @@ test('6.5 Embeddings: AI/ML cluster separation from Backend cluster', () => {
     `AI-to-AI (${aiToAi.toFixed(4)}) must > AI-to-Backend (${aiToBackend.toFixed(4)})`);
 });
 
-test('6.6 Embeddings: Mobile cluster separation', () => {
-  const mobile = generateEmbedding('Android iOS mobile embedded hardware');
-  const mobile2 = generateEmbedding('mobile app ios react native android');
-  const backend = generateEmbedding('distributed systems kubernetes docker linux');
+test('6.6 Embeddings: Mobile cluster separation', async () => {
+  const mobile = await generateEmbedding('Android iOS mobile embedded hardware');
+  const mobile2 = await generateEmbedding('mobile app ios react native android');
+  const backend = await generateEmbedding('distributed systems kubernetes docker linux');
   
   const mobileSim = cosineSimilarity(mobile, mobile2);
   const crossSim = cosineSimilarity(mobile, backend);
@@ -363,30 +363,39 @@ test('6.6 Embeddings: Mobile cluster separation', () => {
 // ============================================================================
 // 7. EMBEDDINGS: EDGE CASES
 // ============================================================================
-test('7.1 Embeddings: Empty string returns valid 384-dim unit vector', () => {
-  const vec = generateEmbedding('');
-  assert.equal(vec.length, 384);
-  assert.equal(vec[0], 1.0, 'First dimension must be 1.0 for empty input');
+test('7.1 Embeddings: Empty text has no vector', async () => {
+  assert.equal(await generateEmbedding(''), null);
+  assert.equal(await generateEmbedding('   '), null);
+  assert.equal(vectorToSql(null), null, 'Must be stored as NULL');
 });
 
-test('7.2 Embeddings: Null input returns valid 384-dim unit vector', () => {
-  const vec = generateEmbedding(null);
-  assert.equal(vec.length, 384);
-  assert.equal(vec[0], 1.0);
+test('7.2 Embeddings: Null input has no vector', async () => {
+  assert.equal(await generateEmbedding(null), null);
 });
 
-test('7.3 Embeddings: Special characters are handled gracefully', () => {
-  const vec = generateEmbedding('C++ C# .NET React.js Node.js');
+test('7.3 Embeddings: Special characters are handled gracefully', async () => {
+  const vec = await generateEmbedding('C++ C# .NET React.js Node.js');
   assert.equal(vec.length, 384);
   let sumSq = 0;
   for (const v of vec) sumSq += v * v;
   assert.ok(Math.abs(Math.sqrt(sumSq) - 1.0) < 0.001, 'Must still be L2-normalized');
 });
 
-test('7.5 Embeddings: Short common words do not match skill keywords', () => {
-  assert.deepEqual(generateEmbedding('a backend in the cloud'), generateEmbedding('backend cloud'));
-  const sim = cosineSimilarity(generateEmbedding('i'), generateEmbedding('kubernetes backend java'));
-  assert.ok(sim < 0.15, `A single letter must not resemble a skill list, got ${sim}`);
+test('7.5 Embeddings: Understands meaning without shared words', async () => {
+  const query = await generateEmbedding('stopping hackers');
+  const security = await generateEmbedding('Find weaknesses in cloud services and detect intrusions');
+  const design = await generateEmbedding('Turn Figma mockups into polished, animated interfaces');
+  assert.ok(cosineSimilarity(query, security) > cosineSimilarity(query, design) + 0.1);
+});
+
+test('7.7 Embeddings: Student text leaves out the name', () => {
+  assert.equal(studentText({ full_name: 'Asha', about: 'Backend developer', skills: ['Go'] }), 'Skills: Go. Backend developer');
+});
+
+test('7.8 Search: Merged ranking favours results found by both methods', () => {
+  const { fuseRankings } = require('../lib/search');
+  assert.deepEqual(fuseRankings([1, 2, 3], [3]), [3, 1, 2]);
+  assert.deepEqual(fuseRankings([], []), []);
 });
 
 test('7.6 Skills: Resume scan matches whole terms only', () => {
@@ -396,9 +405,9 @@ test('7.6 Skills: Resume scan matches whole terms only', () => {
   assert.deepEqual(findSkills('Go, C++ and Node.js. Some ci/cd', names), ['Go', 'C++', 'Node.js', 'CI/CD']);
 });
 
-test('7.4 Embeddings: Very long text input works without error', () => {
+test('7.4 Embeddings: Very long text input works without error', async () => {
   const longText = 'kubernetes docker cloud microservices '.repeat(100);
-  const vec = generateEmbedding(longText);
+  const vec = await generateEmbedding(longText);
   assert.equal(vec.length, 384);
 });
 
@@ -413,8 +422,8 @@ test('8.1 Embeddings: vectorToSql produces pgvector-compatible format', () => {
   assert.ok(sql.endsWith(']'), 'Must end with ]');
 });
 
-test('8.2 Embeddings: vectorToSql with 384-dim embedding', () => {
-  const vec = generateEmbedding('test input');
+test('8.2 Embeddings: vectorToSql with 384-dim embedding', async () => {
+  const vec = await generateEmbedding('test input');
   const sql = vectorToSql(vec);
   assert.ok(sql.startsWith('['));
   assert.ok(sql.endsWith(']'));

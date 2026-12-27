@@ -48,7 +48,7 @@ export async function GET(request, { params }) {
       FROM student s
       CROSS JOIN (SELECT profile_embedding FROM student WHERE student_id = $1) target
       JOIN department d ON s.dept_id = d.dept_id
-      WHERE s.student_id <> $1
+      WHERE s.student_id <> $1 AND s.profile_embedding IS NOT NULL AND target.profile_embedding IS NOT NULL
       ORDER BY (s.profile_embedding <=> target.profile_embedding) ASC
       LIMIT 5;
     `;

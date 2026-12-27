@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 const { withTransaction, query } = require('../../../../lib/db');
 const { hashPassword, createToken, COOKIE_NAME } = require('../../../../lib/auth');
-const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
+const { saveStudentEmbedding } = require('../../../../lib/embedding_store');
 
 export const dynamic = 'force-dynamic';
 
@@ -42,12 +42,9 @@ export async function POST(request) {
           throw new Error('USN, Full Name, Department, and CGPA are mandatory for student registration');
         }
 
-        const profileText = `${fullName} ${about || ''}`;
-        const embedding = generateEmbedding(profileText);
-
         const stRes = await client.query(
-          `INSERT INTO student (user_id, dept_id, usn, full_name, year, cgpa, grad_year, phone, about, profile_embedding)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::vector) RETURNING student_id, usn, full_name`,
+          `INSERT INTO student (user_id, dept_id, usn, full_name, year, cgpa, grad_year, phone, about)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING student_id, usn, full_name`,
           [
             user.user_id,
             parseInt(deptId),
@@ -57,10 +54,10 @@ export async function POST(request) {
             parseFloat(cgpa),
             parseInt(gradYear) || 2026,
             phone || null,
-            about || null,
-            vectorToSql(embedding)
+            about || null
           ]
         );
+        await saveStudentEmbedding(client, stRes.rows[0].student_id);
 
         createdUser = {
           userId: user.user_id,

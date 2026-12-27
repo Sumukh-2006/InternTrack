@@ -1,3 +1,5 @@
+-- Vectors in this file came from the project's first, keyword-based method.
+-- After loading it, run: npm run db:reembed
 --
 -- PostgreSQL database dump
 --

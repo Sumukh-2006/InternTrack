@@ -15,6 +15,7 @@ const FILES = [
   '004_functions_triggers.sql',
   '005_alter_demo.sql',
   '007_integrity_fixes.sql', // 006_seed.sql is an alternative to `npm run db:seed`
+  '008_embedding_fallback.sql',
 ];
 
 async function migrate() {

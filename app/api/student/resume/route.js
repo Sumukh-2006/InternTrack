@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 const { query } = require('../../../../lib/db');
 const { requireAuth } = require('../../../../lib/auth');
 const { getMongoDb } = require('../../../../lib/mongo');
-const { generateEmbedding, vectorToSql } = require('../../../../lib/embeddings');
+const { saveStudentEmbedding } = require('../../../../lib/embedding_store');
 const { findSkills } = require('../../../../lib/skills');
 
 export const dynamic = 'force-dynamic';
@@ -39,21 +39,11 @@ export async function POST(request) {
     );
 
     // Recompute embedding from the saved skills plus those found in the resume
-    const savedSkills = await query(
-      'SELECT sk.name FROM student_skill ss JOIN skill sk ON ss.skill_id = sk.skill_id WHERE ss.student_id = $1',
-      [student.student_id]
-    );
-    const skillNames = [...new Set([...savedSkills.rows.map((r) => r.name), ...detectedSkills])];
-    const combinedText = `${student.full_name} ${student.about || ''} ${skillNames.join(' ')}`;
-    const embedding = generateEmbedding(combinedText);
-
-    await query(
-      `UPDATE student SET profile_embedding = $1::vector WHERE student_id = $2`,
-      [vectorToSql(embedding), student.student_id]
-    );
+    const matchingUpdated = await saveStudentEmbedding({ query }, student.student_id, detectedSkills);
 
     return NextResponse.json({
-      message: 'Resume parsed and stored in MongoDB. Profile vector embedding updated.',
+      message: matchingUpdated ? 'Resume saved and matches updated' : 'Resume saved. Your matches will update shortly.',
+      matchingUpdated,
       extractedSkills: detectedSkills,
     });
   } catch (err) {

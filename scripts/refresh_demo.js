@@ -60,8 +60,18 @@ async function restore(db, mongo, file) {
     for (const table of TABLES) {
       // Rules such as "no applications after the deadline" must not reject past rows
       await client.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`);
-      await client.query(`INSERT INTO ${table} SELECT * FROM json_populate_recordset(NULL::${table}, $1::json)`, [`[${data.tables[table].join(',')}]`]);
+      const rows = data.tables[table];
+      if (rows.length > 0) {
+        // Name the columns, so a backup made before a column was added still restores
+        const columns = Object.keys(JSON.parse(rows[0])).map((c) => `"${c}"`).join(', ');
+        await client.query(`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM json_populate_recordset(NULL::${table}, $1::json)`, [`[${rows.join(',')}]`]);
+      }
       await client.query(`ALTER TABLE ${table} ENABLE TRIGGER USER`);
+    }
+    // Backups from before the current model hold vectors it cannot be compared with; the app rebuilds them
+    if (!data.tables.internship_posting.some((row) => 'embedding_stale' in JSON.parse(row))) {
+      await client.query('UPDATE student SET profile_embedding = NULL, embedding_stale = TRUE');
+      await client.query('UPDATE internship_posting SET embedding = NULL, embedding_stale = TRUE');
     }
     const serials = await client.query(`
       SELECT table_name, column_name FROM information_schema.columns

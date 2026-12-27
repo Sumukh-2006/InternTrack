@@ -19,7 +19,7 @@
 | **7** | **DML commands (all INSERT commands in a separate sql file)** | ✅ **READY** | [db/all_dml.sql](../db/all_dml.sql) | Single consolidated 52 KB master SQL script containing all INSERT statements for all 17 tables. |
 | **8** | **UI — CRUD operations verified** | ✅ **READY** | Next.js Interface at `http://localhost:3000` | Complete CRUD matrix across Student, Recruiter, and Admin portals. |
 | **9** | **Advanced queries (Nested, Triggers, Functions, Procedures)** | ✅ **READY** | [scripts/demo_triggers.js](../scripts/demo_triggers.js) <br> [09_important_queries.md](09_important_queries.md) | Run: `npm run db:demo-triggers` to demonstrate before/after of 4 triggers with proof. Code locations detailed below. |
-| **10** | **Without error, UI gives output in Next.js interface** | ✅ **READY** | Port `3000` (PID active) | All 20 page routes return HTTP 200 OK. 114/114 tests pass. Next.js build clean. |
+| **10** | **Without error, UI gives output in Next.js interface** | ✅ **READY** | Port `3000` (PID active) | All 20 page routes return HTTP 200 OK. 120/120 tests pass. Next.js build clean. |
 
 ---
 
@@ -237,7 +237,7 @@ npm run db:demo-triggers
 ## 9. Deliverable 10: Error-Free Next.js UI Output
 
 - **Development Server:** Running on `http://localhost:3000`
-- **Automated Test Suite:** `npm test` passing **114/114 tests** (63 standalone + 27 database + 24 HTTP).
+- **Automated Test Suite:** `npm test` passing **120/120 tests** (65 standalone + 27 database + 28 HTTP).
 - **Production Build:** `npm run build` succeeds with zero errors across all 55 compiled static and dynamic routes.
 - **One-Click Role Switching:** The UI header includes demo switches for:
   - **Student Portal:** Aditi Rao (`sumukh.student@pes.edu`)
@@ -249,7 +249,7 @@ npm run db:demo-triggers
 ## 10. Quick Command Summary for Viva Presentation
 
 ```bash
-# 1. Run the full test suite (114/114 passing)
+# 1. Run the full test suite (120/120 passing)
 npm test
 
 # 2. Show CREATE TABLE for any table (Deliverable 6)

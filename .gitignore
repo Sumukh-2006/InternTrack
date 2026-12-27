@@ -58,3 +58,9 @@ screenshots/
 .env*
 .agents/
 skills-lock.json
+
+# Embedding model, downloaded by scripts/download_model.js
+models/
+
+# Local browser checks
+.playwright-mcp/
