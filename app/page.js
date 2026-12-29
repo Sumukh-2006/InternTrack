@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import MeaningOrb from '../components/MeaningOrb';
 import {
   IconSparkles,
   IconArrowRight,
@@ -266,143 +267,8 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right Column: Hero Orb Visual with Radar Dials (Matches Reference Screenshot) */}
-          <div
-            style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: '440px',
-            }}
-          >
-            {/* Radar Dial Ring Background */}
-            <div
-              style={{
-                position: 'relative',
-                width: 'min(360px, calc(100% - 40px))',
-                aspectRatio: '1',
-                borderRadius: '50%',
-                border: '1px dashed rgba(10, 10, 10, 0.14)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {/* Outer Tick Ring */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: '-20px',
-                  borderRadius: '50%',
-                  border: '1px dotted rgba(10, 10, 10, 0.1)',
-                  animation: 'spinSlow 60s linear infinite',
-                }}
-              />
-
-              {/* Red Indicator Dot on Radar Perimeter (Direct Visual Match) */}
-              <div
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '58%',
-                  width: '9px',
-                  height: '9px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--accent)',
-                  boxShadow: '0 0 0 4px rgba(217, 45, 32, 0.2)',
-                }}
-              />
-
-              {/* Glossy Organic Sphere / Orb Visual (CSS-Only) */}
-              <div
-                style={{
-                  width: '230px',
-                  height: '230px',
-                  borderRadius: '50%',
-                  background: 'radial-gradient(circle at 35% 30%, #a5c7df 0%, #3e6d90 45%, #183348 80%, #0d1e2b 100%)',
-                  boxShadow: '0 20px 50px rgba(24, 51, 72, 0.28), inset -12px -12px 30px rgba(0, 0, 0, 0.4), inset 10px 10px 24px rgba(255, 255, 255, 0.45)',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  animation: 'orbFloat 6s ease-in-out infinite',
-                }}
-              >
-                {/* Fluid organic surface reflection highlight */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '15%',
-                    left: '20%',
-                    width: '120px',
-                    height: '80px',
-                    borderRadius: '50%',
-                    background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 70%)',
-                    transform: 'rotate(-25deg)',
-                    filter: 'blur(3px)',
-                  }}
-                />
-              </div>
-
-              {/* Floating Quote Badge (Matches Reference "We launch in three weeks") */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '16px',
-                  left: '10px',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--border)',
-                  borderRadius: '14px',
-                  padding: '10px 14px',
-                  boxShadow: 'var(--shadow-soft)',
-                  maxWidth: '190px',
-                  animation: 'floatBadge 4s ease-in-out infinite',
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: 'var(--font-mono), monospace',
-                    fontSize: '0.62rem',
-                    color: 'var(--ink-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.08em',
-                    marginBottom: '3px',
-                  }}
-                >
-                  COSINE MATCH
-                </div>
-                <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-                  &ldquo;89.4% AI Match Score&rdquo;
-                </div>
-              </div>
-
-              {/* Bottom "THINKING / VERIFIED" Status Badge (Direct Visual Match) */}
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  backgroundColor: 'var(--ink)',
-                  color: '#ffffff',
-                  padding: '6px 14px',
-                  borderRadius: '999px',
-                  fontFamily: 'var(--font-mono), monospace',
-                  fontSize: '0.68rem',
-                  fontWeight: 600,
-                  letterSpacing: '0.08em',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: 'var(--shadow-float)',
-                }}
-              >
-                <span style={{ display: 'inline-flex', gap: '2px', alignItems: 'center' }}>
-                  <span style={{ width: '2px', height: '10px', background: '#ffffff', borderRadius: '1px' }} />
-                  <span style={{ width: '2px', height: '14px', background: '#ffffff', borderRadius: '1px' }} />
-                  <span style={{ width: '2px', height: '8px', background: '#ffffff', borderRadius: '1px' }} />
-                </span>
-                <span>ACID VERIFIED</span>
-              </div>
-            </div>
-          </div>
+          {/* Right Column: a globe of sample roles, placed by meaning */}
+          <MeaningOrb />
         </section>
 
         {/* 1-Click Persona Access Section */}
@@ -745,21 +611,6 @@ export default function LandingPage() {
 
       {/* Global Responsive Styles & Animation Keyframes */}
       <style jsx global>{`
-        @keyframes spinSlow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-
-        @keyframes orbFloat {
-          0%, 100% { transform: translateY(0) scale(1); }
-          50% { transform: translateY(-8px) scale(1.02); }
-        }
-
-        @keyframes floatBadge {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-5px); }
-        }
-
         @media (max-width: 960px) {
           .hero-grid {
             grid-template-columns: minmax(0, 1fr) !important;

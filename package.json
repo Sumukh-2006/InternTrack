@@ -20,6 +20,7 @@
     "test:master": "node scripts/master_test.js",
     "postinstall": "node scripts/download_model.js",
     "model:download": "node scripts/download_model.js",
+    "orb:build": "node scripts/build_orb.js",
     "eval:search": "node scripts/eval_search.js",
     "bench:vectors": "node scripts/bench_vectors.js"
   },
