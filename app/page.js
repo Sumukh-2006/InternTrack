@@ -58,7 +58,7 @@ export default function LandingPage() {
         }}
       >
         <div
-          className="floating-nav-pill"
+          className="floating-nav-pill home-nav"
           style={{
             pointerEvents: 'auto',
             width: '100%',
@@ -280,8 +280,8 @@ export default function LandingPage() {
             <div
               style={{
                 position: 'relative',
-                width: '360px',
-                height: '360px',
+                width: 'min(360px, calc(100% - 40px))',
+                aspectRatio: '1',
                 borderRadius: '50%',
                 border: '1px dashed rgba(10, 10, 10, 0.14)',
                 display: 'flex',
@@ -422,7 +422,7 @@ export default function LandingPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               gap: '24px',
             }}
           >
@@ -628,7 +628,7 @@ export default function LandingPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
               gap: '20px',
             }}
           >
@@ -762,11 +762,19 @@ export default function LandingPage() {
 
         @media (max-width: 960px) {
           .hero-grid {
-            grid-template-columns: 1fr !important;
+            grid-template-columns: minmax(0, 1fr) !important;
             gap: 32px !important;
           }
           .desktop-center-pill {
             display: none !important;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .home-nav,
+          .home-nav .btn {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
           }
         }
       `}</style>

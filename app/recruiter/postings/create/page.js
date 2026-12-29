@@ -142,8 +142,8 @@ export default function CreatePostingPage() {
       )}
 
       <form onSubmit={handleSubmit} className="card" style={{ padding: '32px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
-          <div style={{ gridColumn: 'span 2' }}>
+        <div className="form-grid" style={{ gap: '18px' }}>
+          <div className="form-wide">
             <label className="form-label">Internship Title *</label>
             <input
               type="text"
@@ -156,7 +156,7 @@ export default function CreatePostingPage() {
             />
           </div>
 
-          <div style={{ gridColumn: 'span 2' }}>
+          <div className="form-wide">
             <label className="form-label">Detailed Job Description (Embedded in pgvector) *</label>
             <textarea
               className="form-textarea"
@@ -270,7 +270,7 @@ export default function CreatePostingPage() {
           </div>
 
           {/* Eligible Departments */}
-          <div style={{ gridColumn: 'span 2' }}>
+          <div className="form-wide">
             <label className="form-label">Eligible Academic Departments</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
               {[
@@ -309,7 +309,7 @@ export default function CreatePostingPage() {
           </div>
 
           {/* Required Skills Picker */}
-          <div style={{ gridColumn: 'span 2', marginTop: '8px' }}>
+          <div className="form-wide" style={{ marginTop: '8px' }}>
             <label className="form-label">Skill Requirements (M:N Relation with Mandatory Flag & Min Level)</label>
             <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
               <select

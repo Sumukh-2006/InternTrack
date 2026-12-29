@@ -193,5 +193,5 @@ docs/      design documents
 ---
 
 <div align="center">
-<sub>Built by <b><a href="https://github.com/Sumukh-2006">Sumukh Shandilya</a></b> with <b><a href="https://github.com/SoumikSinha">Phant0m</a></b> (test suite and validation) · PES University</sub>
+<sub>Built by <b><a href="https://github.com/Sumukh-2006">Sumukh Shandilya</a></b> with <b><a href="https://github.com/SoumikSinha">Phant0m</a></b> (test suite and validation) · PES University · <a href="LICENSE">MIT licence</a></sub>
 </div>

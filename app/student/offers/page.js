@@ -168,7 +168,7 @@ export default function StudentOffersPage() {
                   flexWrap: 'wrap',
                 }}
               >
-                <div style={{ flex: 1, minWidth: '320px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 320px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                     <span
                       style={{
@@ -267,7 +267,7 @@ export default function StudentOffersPage() {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
                       gap: '16px',
                       marginTop: '20px',
                       padding: '16px',

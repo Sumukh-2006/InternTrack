@@ -154,11 +154,11 @@ export default function BrowsePostingsPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
             gap: '14px',
           }}
         >
-          <div style={{ gridColumn: 'span 2' }}>
+          <div className="search-field">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
               <label className="form-label" htmlFor="posting-search">Search</label>
               <div role="radiogroup" aria-label="Match by" style={{ display: 'flex', gap: '14px' }}>
@@ -270,7 +270,7 @@ export default function BrowsePostingsPage() {
                 }}
               >
                 {/* Left Role Details */}
-                <div style={{ flex: 1, minWidth: '300px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 300px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                     <span
                       style={{

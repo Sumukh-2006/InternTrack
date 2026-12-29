@@ -324,7 +324,7 @@ export default function RecruiterInterviewsPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
                 <div>
                   <label className="form-label">Round Number</label>
                   <input
@@ -429,7 +429,7 @@ export default function RecruiterInterviewsPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
                 <div>
                   <label className="form-label">DSA / Coding (1-5)</label>
                   <input

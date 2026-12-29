@@ -58,13 +58,13 @@ export default function RegisterPage() {
 
   return (
     <div
+      className="register-page"
       style={{
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '40px 24px',
         position: 'relative',
       }}
     >
@@ -187,8 +187,8 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+          <div className="form-grid" style={{ gap: '14px' }}>
+            <div className="form-group form-wide">
               <label className="form-label">Email Address *</label>
               <input
                 type="email"
@@ -201,7 +201,7 @@ export default function RegisterPage() {
               />
             </div>
 
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <div className="form-group form-wide">
               <label className="form-label">Password *</label>
               <input
                 type="password"
@@ -269,7 +269,7 @@ export default function RegisterPage() {
                   />
                 </div>
 
-                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <div className="form-group form-wide">
                   <label className="form-label">Professional Summary / About</label>
                   <textarea
                     name="about"
@@ -283,7 +283,7 @@ export default function RegisterPage() {
               </>
             ) : (
               <>
-                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <div className="form-group form-wide">
                   <label className="form-label">Company Name *</label>
                   <input
                     type="text"
@@ -322,7 +322,7 @@ export default function RegisterPage() {
                   />
                 </div>
 
-                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <div className="form-group form-wide">
                   <label className="form-label">Company Website</label>
                   <input
                     type="url"
