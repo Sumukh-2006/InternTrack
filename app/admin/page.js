@@ -92,7 +92,7 @@ export default function AdminDashboard() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
           gap: '16px',
         }}
       >
@@ -128,7 +128,7 @@ export default function AdminDashboard() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
           gap: '24px',
         }}
       >
@@ -137,6 +137,8 @@ export default function AdminDashboard() {
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
+              gap: '12px',
               justifyContent: 'space-between',
               alignItems: 'center',
               marginBottom: '18px',
@@ -145,7 +147,7 @@ export default function AdminDashboard() {
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Top Hiring Partners</h2>
                 <span className="mono-badge">v_company_stats</span>
               </div>

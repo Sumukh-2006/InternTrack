@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "InternTrack - Internship Lifecycle Management & Semantic Matching Platform",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

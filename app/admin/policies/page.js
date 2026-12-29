@@ -118,7 +118,7 @@ export default function AdminPoliciesPage() {
                   gap: '20px',
                 }}
               >
-                <div style={{ flex: 1, minWidth: '280px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 280px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span
                       style={{
@@ -167,7 +167,7 @@ export default function AdminPoliciesPage() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    minWidth: '280px',
+                    minWidth: 'min(100%, 280px)',
                     maxWidth: '400px',
                     width: '100%',
                   }}
@@ -178,7 +178,7 @@ export default function AdminPoliciesPage() {
                     disabled={p.key === 'one_offer_rule'}
                     value={editValues[p.key] !== undefined ? editValues[p.key] : p.value}
                     onChange={(e) => setEditValues({ ...editValues, [p.key]: e.target.value })}
-                    style={{ flex: 1, fontFamily: 'var(--font-mono)', fontWeight: 600 }}
+                    style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-mono)', fontWeight: 600 }}
                   />
 
                   <button

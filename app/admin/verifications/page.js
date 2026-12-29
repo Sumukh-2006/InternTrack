@@ -156,7 +156,7 @@ export default function VerificationsPage() {
                   gap: '20px',
                 }}
               >
-                <div style={{ flex: 1, minWidth: '300px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 300px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
                     <span className="mono-badge" style={{ background: 'rgba(217, 119, 6, 0.1)', color: '#b45309' }}>
                       Pending Vetting

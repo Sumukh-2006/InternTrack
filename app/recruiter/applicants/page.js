@@ -196,7 +196,7 @@ export default function RecruiterApplicantsPage() {
 
       {/* Select Posting & Stage Filters */}
       <div className="card" style={{ padding: '20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
           <div>
             <label className="form-label">Active Role Posting</label>
             <select

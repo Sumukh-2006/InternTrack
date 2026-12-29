@@ -80,7 +80,7 @@ export default function RecruiterPostingsPage() {
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ flex: 1, minWidth: '320px' }}>
+              <div style={{ flex: 1, minWidth: 'min(100%, 320px)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                   <span
                     style={{

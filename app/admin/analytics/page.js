@@ -99,7 +99,7 @@ export default function AdminAnalyticsPage() {
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
               <IconSchool size={20} color="var(--slate-blue)" />
               <h2 style={{ fontSize: '1.1rem', fontWeight: 600 }}>Department Placement Performance</h2>
               <span className="mono-badge">v_department_placement</span>
@@ -212,7 +212,7 @@ export default function AdminAnalyticsPage() {
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
               <IconTarget size={20} color="var(--coral)" />
               <h2 style={{ fontSize: '1.1rem', fontWeight: 600 }}>Skill Demand vs Supply Gap</h2>
               <span className="mono-badge">mv_skill_demand + Mongo Resumes</span>

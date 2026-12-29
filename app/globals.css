@@ -455,6 +455,39 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--ink-muted);
 }
 
+/* Two-column forms that become one column on phones */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-wide {
+  grid-column: 1 / -1;
+}
+
+.search-field {
+  grid-column: span 2;
+}
+
+.register-page {
+  padding: 40px 24px;
+}
+
+@media (max-width: 560px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-field {
+    grid-column: 1 / -1;
+  }
+
+  /* Room for the Back to Home button above the card */
+  .register-page {
+    padding-top: 80px;
+  }
+}
+
 @keyframes marqueeScroll {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }

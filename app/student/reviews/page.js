@@ -162,7 +162,7 @@ export default function StudentReviewsPage() {
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ flex: 1, minWidth: '300px' }}>
+              <div style={{ flex: 1, minWidth: 'min(100%, 300px)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                   <span
                     style={{
@@ -275,7 +275,7 @@ export default function StudentReviewsPage() {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
                 <div>
                   <label className="form-label">Mentorship (1-5)</label>
                   <input
