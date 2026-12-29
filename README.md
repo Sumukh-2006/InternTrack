@@ -19,7 +19,7 @@
 
 ## Watch it in under a minute
 
-https://github.com/user-attachments/assets/40c468f8-4107-480c-b31a-7a132633e5c0
+https://github.com/user-attachments/assets/b1b04281-d2b9-4b5b-a3aa-56f47d2dc17c
 
 ## What it does
 

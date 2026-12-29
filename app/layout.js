@@ -1,4 +1,7 @@
 // app/layout.js
+// Mantine's styles come first so that globals.css can override them.
+import '@mantine/core/styles.css';
+import '@mantine/notifications/styles.css';
 import './globals.css';
 import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
 import MantineClientProvider from '../components/MantineClientProvider';
