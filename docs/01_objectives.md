@@ -1,6 +1,5 @@
 # InternTrack — Objectives & Problem Statement
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Project Title:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 

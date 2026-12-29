@@ -8,7 +8,7 @@ async function runDemo() {
   const client = await pool.connect();
   console.log('='.repeat(80));
   console.log(' INTERNTRACK — BEFORE & AFTER TRIGGER DEMONSTRATION');
-  console.log(' Course: DBMS Level 3 (PES University) | Candidate: Sumukh Shandilya');
+  console.log(' InternTrack Placement Platform (PES University) | Sumukh Shandilya');
   console.log('='.repeat(80));
 
   try {

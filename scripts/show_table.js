@@ -1,5 +1,5 @@
 // scripts/show_table.js
-// Utility script for DBMS Evaluator / Viva demonstration of SHOW CREATE TABLE in PostgreSQL
+// Utility script to demonstrate SHOW CREATE TABLE in PostgreSQL
 // Supports both Docker-based and direct PostgreSQL connections
 const { execSync } = require('child_process');
 const path = require('path');

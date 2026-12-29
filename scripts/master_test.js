@@ -39,7 +39,7 @@ async function main() {
 
   console.log('╔══════════════════════════════════════════════════════════════════════════════╗');
   console.log('║           INTERNTRACK — MASTER COMPREHENSIVE SYSTEM TEST                    ║');
-  console.log('║   PES University DBMS Level 3 | Candidate: Sumukh Shandilya                 ║');
+  console.log('║   InternTrack Placement Platform | Sumukh Shandilya                         ║');
   console.log('╚══════════════════════════════════════════════════════════════════════════════╝');
   console.log();
 

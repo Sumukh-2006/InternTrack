@@ -1,6 +1,6 @@
 # InternTrack — Automated Testing Results & Verification Report
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Test Harness:** Node.js Native Test Runner (`npm test`)  
 **Status:** **120 / 120 PASSED** (27 December 2026)  

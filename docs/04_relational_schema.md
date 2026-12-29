@@ -1,13 +1,13 @@
 # InternTrack — Relational Schema & Normalization Analysis
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 
 ---
 
 ## 1. Classification of Entities: Strong vs. Weak vs. Associative
 
-In relational database design (and standard PES University DBMS academic evaluations), relations are categorized based on their existential independence, identification mechanism, and cardinalities:
+In relational database design (and standard textbook practice), relations are categorized based on their existential independence, identification mechanism, and cardinalities:
 
 | Entity Type | Relation / Table | Primary Key | Identifying Owner Entity | Discriminator / Partial Key | Cascade Semantics | Description & Relational Justification |
 |---|---|---|---|---|---|---|

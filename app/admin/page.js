@@ -58,7 +58,7 @@ export default function AdminDashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <PageHeader
         title="Placement Cell Governance"
-        subtitle="PES University • Experiential Learning DBMS Placement Oversight"
+        subtitle="PES University • Company approvals, placement policy and audit trail in one console"
         badge={
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span className="live-indicator-dot" />
