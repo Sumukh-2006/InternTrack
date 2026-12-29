@@ -64,7 +64,7 @@ export default function StudentDashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       {/* Editorial Page Header */}
       <PageHeader
-        eyebrow="Student Portal • Level 3 Placement Engine"
+        eyebrow="Student Portal • Semantic Placement Engine"
         title={student?.full_name ? `Welcome back, ${student.full_name}` : 'Student Dashboard'}
         subtitle={
           student

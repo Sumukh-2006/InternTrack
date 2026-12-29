@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata = {
   title: 'InternTrack — Internship Lifecycle Management & Semantic Matching Platform',
-  description: 'PES University DBMS Experiential Learning Level 3 Project by Sumukh Shandilya and team. Polyglot persistence with PostgreSQL, pgvector, and MongoDB.',
+  description: 'Campus placements from first match to final offer. InternTrack finds internships by meaning, checks eligibility and keeps every offer consistent with PostgreSQL, pgvector and MongoDB.',
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },

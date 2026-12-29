@@ -1,6 +1,6 @@
 # InternTrack — Internship Lifecycle Management & Semantic Matching Platform
 
-**Course:** DBMS Experiential Learning – Level 3 Project
+**Project:** Campus placement platform with semantic matching
 **Team size:** 2 members
 **Stack:** Next.js (UI + Route Handlers) · PostgreSQL (+ pgvector) · MongoDB · Git/GitHub
 

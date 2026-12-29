@@ -1,6 +1,6 @@
 # InternTrack — Evaluation Checklist, Limitations, & Conclusion
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 
 ---
@@ -51,4 +51,4 @@ The **InternTrack** project successfully delivers a production-grade, highly rel
 - **Instant semantic talent matching:** Powered by 384-dimensional dense vectors and HNSW indexes.
 - **Auditable transparency:** Backed by immutable stage history and audit trails.
 
-The project fulfills all requirements of the **DBMS Experiential Learning Level 3** curriculum with 100% test passing rate and institutional deployment readiness.
+The project fulfills all of its stated requirements with 100% test passing rate and institutional deployment readiness.

@@ -324,7 +324,7 @@ export default function AppShell({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="indicator-dot" />
-            <span>InternTrack Placement Engine • Level 3 DBMS</span>
+            <span>InternTrack • From first match to final offer</span>
           </div>
           <div>PES University • Polyglot Persistence Architecture</div>
         </div>

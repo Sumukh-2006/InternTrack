@@ -1,6 +1,6 @@
 # InternTrack — Master Viva & Project Evaluation Guide
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Candidate:** Sumukh Shandilya | Semester V B.Tech CSE  
 **Stack:** Next.js 16 App Router, PostgreSQL 16 (pgvector, pg_trgm), MongoDB 7.0  

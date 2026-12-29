@@ -7,7 +7,7 @@
 
 <br><br>
 
-**[Live demo](https://dbms-mini-project-sand.vercel.app)** &nbsp;·&nbsp; **[Watch the video](#watch-it-in-under-a-minute)** &nbsp;·&nbsp; **[Vector search](#vector-search-find-roles-by-meaning)** &nbsp;·&nbsp; **[Run it locally](#run-it-locally)** &nbsp;·&nbsp; **[Read the docs](#dig-deeper)**
+**[Live demo](https://interntrack-sumukh.vercel.app)** &nbsp;·&nbsp; **[Watch the video](#watch-it-in-under-a-minute)** &nbsp;·&nbsp; **[Vector search](#vector-search-find-roles-by-meaning)** &nbsp;·&nbsp; **[Run it locally](#run-it-locally)** &nbsp;·&nbsp; **[Read the docs](#dig-deeper)**
 
 <img src="https://img.shields.io/badge/Next.js_16-0a0a0a?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16">
 <img src="https://img.shields.io/badge/PostgreSQL_16-3b6b8f?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
@@ -122,7 +122,7 @@ Simplified. The full procedure is in [`docs/07_sql_implementation.md`](docs/07_s
 
 ## Try the live demo
 
-Open the **[demo](https://dbms-mini-project-sand.vercel.app)** and pick a role on the home page, or sign in with one of these sample accounts (password `password123`):
+Open the **[demo](https://interntrack-sumukh.vercel.app)** and pick a role on the home page, or sign in with one of these sample accounts (password `password123`):
 
 | Role | Email |
 |---|---|

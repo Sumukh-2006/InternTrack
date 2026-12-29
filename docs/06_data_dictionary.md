@@ -1,6 +1,6 @@
 # InternTrack — Comprehensive Data Dictionary
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 
 ---

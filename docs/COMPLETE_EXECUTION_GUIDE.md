@@ -1,6 +1,6 @@
 # InternTrack — Complete Master Execution & Project Defense Guide
 
-**Course:** Database Management Systems (UE22CS341AA / UE23CS351AA) — Experiential Learning Level 3  
+**Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
 **Institution:** PES University, Department of Computer Science and Engineering  
 **Candidate:** Sumukh Shandilya | Semester V B.Tech CSE  
 **Project:** InternTrack — Internship Lifecycle Management & Semantic Matching Platform  
@@ -551,7 +551,7 @@ Before stepping into the evaluation room:
 - [x] Hardcopy ER diagram (`docs/ER_DIAGRAM_PRINTABLE.html`) and Relational Schema (`docs/RELATIONAL_SCHEMA_PRINTABLE.html`) printed or ready to open.
 - [x] Consolidated `db/all_ddl.sql` and `db/all_dml.sql` ready to open.
 
-**YOU ARE 100% READY TO ACE YOUR DBMS VIVA.**
+**YOU ARE 100% READY TO ACE YOUR VIVA.**
 
 ---
 

@@ -213,7 +213,7 @@ export default function LandingPage() {
               }}
             >
               <span className="indicator-dot" />
-              <span>DBMS MINI-PROJECT • LEVEL 3 EVALUATION</span>
+              <span>MATCHED BY MEANING • GUARDED BY ACID</span>
             </div>
 
             <h1
@@ -409,7 +409,7 @@ export default function LandingPage() {
         <section id="demo-roles" style={{ marginBottom: '80px', scrollMarginTop: '100px' }}>
           <div style={{ textAlign: 'center', marginBottom: '36px' }}>
             <div className="mono-eyebrow" style={{ marginBottom: '8px' }}>
-              <span className="indicator-dot-green" /> EVALUATION ROLES
+              <span className="indicator-dot-green" /> THREE PORTALS, ONE PIPELINE
             </div>
             <h2 style={{ fontSize: '1.9rem', fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--ink)' }}>
               Instant One-Click Persona Launchers
@@ -739,7 +739,7 @@ export default function LandingPage() {
             <span className="indicator-dot" />
             <span>InternTrack • PES University Department of Computer Science & Engineering</span>
           </div>
-          <div>Level 3 DBMS Evaluation</div>
+          <div>From first match to final offer</div>
         </div>
       </footer>
 

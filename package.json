@@ -1,7 +1,7 @@
 {
   "name": "interntrack",
   "version": "1.0.0",
-  "description": "InternTrack - Internship Lifecycle Management & Semantic Matching Platform (PES University DBMS Level 3 Project)",
+  "description": "InternTrack - Internship Lifecycle Management & Semantic Matching Platform",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
